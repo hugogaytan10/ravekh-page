@@ -19,6 +19,7 @@ import { RavekhAccesoriosPage } from "../systems/ravekh-segment/pages/RavekhAcce
 import { RavekhComidaPage } from "../systems/ravekh-segment/pages/RavekhComidaPage";
 import { CrmLandingPage } from "../systems/crm-ravekh";
 import { TermsPage } from "../systems/legal/pages/TermsPage";
+import { DeliveryLandingPage, DeliveryPrivacyPage } from "../systems/delivery";
 const V2CatalogRedirect = () => {
   const location = useLocation();
   return <Navigate to={`${location.pathname.replace(/^\/v2/, "")}${location.search}${location.hash}`} replace />;
@@ -96,6 +97,22 @@ const RouteSeo = () => {
         title: "RAVEKH CRM | Gestión de clientes y conversaciones de WhatsApp",
         description: "Conoce RAVEKH CRM, una plataforma para organizar conversaciones de WhatsApp Business, gestionar clientes y facilitar el seguimiento comercial de tu negocio.",
         robots: "index,follow,max-image-preview:large",
+      };
+    }
+
+    if (pathname === "/delivery") {
+      return {
+        title: "Jalio | Negocios y repartidores locales",
+        description: "Conecta negocios con repartidores locales de forma gratuita, directa y sin comisiones de la plataforma.",
+        robots: "index,follow,max-image-preview:large",
+      };
+    }
+
+    if (pathname === "/delivery/privacidad") {
+      return {
+        title: "Política de privacidad | Jalio",
+        description: "Consulta cómo Jalio trata y protege la información de negocios y repartidores.",
+        robots: "index,follow",
       };
     }
 
@@ -180,6 +197,8 @@ export const NewAppRoutes = () => {
       <Routes>
         <Route path="/" element={<LandingPageRavekhPage />} />
         <Route path="/landing/crm" element={<CrmLandingPage />} />
+        <Route path="/delivery" element={<DeliveryLandingPage />} />
+        <Route path="/delivery/privacidad" element={<DeliveryPrivacyPage />} />
         <Route path="/maincatalogo" element={<MainCatalogPage />} />
         <Route path="/catalogo-digital" element={<MainCatalogPage />} />
         <Route path="/RavekhBoutique" element={<RavekhBoutiquePage />} />
