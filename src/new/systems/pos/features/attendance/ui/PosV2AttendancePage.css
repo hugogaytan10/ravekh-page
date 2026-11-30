@@ -1,0 +1,10 @@
+.pos-attendance { display: grid; gap: 16px; max-width: 760px; margin: 0 auto; padding: 16px; }
+.pos-attendance__panel { padding: 20px; border: 1px solid var(--pos-v2-border, #c9c2d0); border-radius: 12px; }
+.pos-attendance__panel h2 { margin-top: 0; }
+.pos-attendance__panel label { display: grid; gap: 8px; max-width: 350px; margin-bottom: 12px; }
+.pos-attendance__panel select { min-height: 44px; padding: 8px; background: var(--pos-v2-surface, #fff); color: var(--pos-v2-text, #251f2c); border-radius: 7px; }
+.pos-attendance__panel button { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 8px; background: #6416ad; color: #fff; cursor: pointer; }
+.pos-attendance__panel button:disabled { opacity: .55; cursor: default; }
+.pos-attendance__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pos-attendance__history { list-style: none; padding: 0; display: grid; gap: 8px; }
+.pos-attendance__history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--pos-v2-border, #c9c2d0); }

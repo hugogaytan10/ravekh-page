@@ -35,6 +35,7 @@ const FacturaElectronicaPage = lazy(() => import("../features/factura-electronic
 
 const PosV2ReportingPage = lazy(() => import("../features/reporting/ui/PosV2ReportingPage").then(module => ({default: module.PosV2ReportingPage})));
 const PosV2LoyaltyPage = lazy(() => import("../features/loyalty/ui/PosV2LoyaltyPage").then(module => ({default: module.PosV2LoyaltyPage})));
+const PosV2AttendancePage = lazy(() => import("../features/attendance/ui/PosV2AttendancePage").then(module => ({default: module.PosV2AttendancePage})));
 const PosV2CrmPage = lazy(() => import("../features/crm/ui/PosV2CrmPage").then(module => ({default: module.PosV2CrmPage})));
 
 const withAuth = (element: JSX.Element) => (
@@ -69,6 +70,7 @@ export const POS_V2_APP_ROUTES = (
     <Route path={POS_V2_PATHS.inventory} element={withAuth(<PosV2InventoryPage />)} />
     <Route path={POS_V2_PATHS.loyalty} element={withAuth(<PosV2LoyaltyPage />)} />
     <Route path={POS_V2_PATHS.customers} element={withAuth(<PosV2CustomersPage />)} />
+    <Route path={POS_V2_PATHS.attendance} element={withAuth(<PosV2AttendancePage />)} />
     <Route path={POS_V2_PATHS.crm} element={withAuth(<PosV2CrmPage />)} />
     <Route path={POS_V2_PATHS.pendingPayments} element={withAuth(<PosV2PendingPaymentsPage />)} />
     <Route path={POS_V2_PATHS.employees} element={withAuth(<PosV2EmployeesPage />)} />

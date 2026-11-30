@@ -16,6 +16,7 @@ import { MoreModulePage } from "../pages/MoreModulePage";
 import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
 import {
   clearPosSessionSnapshot,
+  getPosAttendanceRole,
   isSalesOnlyOperator,
   readPosSessionSnapshot,
   resolvePosOperatorRole,
@@ -46,7 +47,7 @@ import { PlanUpgradeModal } from "../../../shared/ui/PlanUpgradeModal";
 import { downloadProductsCatalogPdf } from "./productCatalogPdf";
 import "./PosV2MorePage.css";
 
-const MODULE_ICONS: Record<string, typeof FiSettings> = { "online-store": FiShoppingBag, branches: FiMapPin, customers: FiUsers, "pending-payments": FiCreditCard, employees: FiUserCheck, coupons: FiGift, visits: FiCamera, printers: FiPrinter, "cash-closing": FiDollarSign, settings: FiSettings, intelligence: FiTrendingUp };
+const MODULE_ICONS: Record<string, typeof FiSettings> = { "online-store": FiShoppingBag, branches: FiMapPin, customers: FiUsers, "pending-payments": FiCreditCard, attendance: FiUserCheck, employees: FiUserCheck, coupons: FiGift, visits: FiCamera, printers: FiPrinter, "cash-closing": FiDollarSign, settings: FiSettings, intelligence: FiTrendingUp };
 const API_BASE_URL = getPosApiBaseUrl();
 const BANNER_COLORS = ["#4338CA", "#0EA5E9", "#059669", "#D946EF", "#F97316"];
 const wrapBannerText = (value: string, lineLength: number, maxLines: number) => {
@@ -216,7 +217,7 @@ export const PosV2MorePage = () => {
     () => isSalesOnlyOperator(sessionSnapshot.token),
     [sessionSnapshot.token],
   );
-  const allowedModuleIdsForSalesOnly = useMemo(() => new Set(["printers", "settings", "cash-closing"]), []);
+  const allowedModuleIdsForSalesOnly = useMemo(() => new Set(["printers", "settings", "cash-closing", "attendance"]), []);
 
   const selectedCatalogBranch = useMemo(
     () =>
@@ -249,11 +250,13 @@ export const PosV2MorePage = () => {
     58,
     2,
   );
+  const attendanceVisible = Boolean(getPosAttendanceRole(sessionSnapshot.token));
   const allItems = useMemo(() => {
-    const items = MORE_MODULE_SECTIONS.flatMap((section) => section.items).filter(item => item.id !== "crm" || crmVisible === true);
+    const items = MORE_MODULE_SECTIONS.flatMap((section) => section.items).filter(item =>
+      (item.id !== "crm" || crmVisible === true) && (item.id !== "attendance" || attendanceVisible));
     if (!isSalesOnlyUser) return items;
     return items.filter((item) => allowedModuleIdsForSalesOnly.has(item.id));
-  }, [allowedModuleIdsForSalesOnly, isSalesOnlyUser, crmVisible]);
+  }, [allowedModuleIdsForSalesOnly, isSalesOnlyUser, crmVisible, attendanceVisible]);
   const isReadyModule = (item: MoreModuleLink): boolean =>
     item.status === "available" ||
     (item.actionType === "beta-action" &&
@@ -263,6 +266,7 @@ export const PosV2MorePage = () => {
   const filteredSections = useMemo(() => {
     return MORE_MODULE_SECTIONS.map((section) => {
       const items = section.items.filter((item) => {
+        if (item.id === "attendance" && !attendanceVisible) return false;
         if (item.id === "crm" && crmVisible !== true) return false;
         if (item.id === "intelligence" && resolvePosOperatorRole(sessionSnapshot.token) !== "admin") return false;
         const matchesRole =
@@ -282,6 +286,7 @@ export const PosV2MorePage = () => {
     }).filter((section) => section.items.length > 0);
   }, [
     crmVisible,
+    attendanceVisible,
     allowedModuleIdsForSalesOnly,
     isSalesOnlyUser,
     normalizedQuery,

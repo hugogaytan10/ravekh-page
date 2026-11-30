@@ -28,6 +28,7 @@ export const POS_V2_PATHS = {
   customers: "/customers",
   pendingPayments: "/pending-payments",
   crm: "/crm",
+  attendance: "/more/asistencia",
   employees: "/employees",
   onlineStore: "/online-store",
   health: "/health",
