@@ -1,10 +1,11 @@
 import {useNavigate} from 'react-router-dom';
 import {POS_V2_PATHS} from '../../routing/PosV2Paths';
 import {clearPosSessionSnapshot} from '../config/posSession';
-import {OFFICIAL_MONTHLY_PRICES,PLAN_DETAILS,type OfficialPaidPlan} from '../config/posPlanDetails';
+import {OFFICIAL_MONTHLY_PRICES,PLAN_DETAILS,PRO_CRM_BENEFIT,type OfficialPaidPlan} from '../config/posPlanDetails';
 export {OFFICIAL_MONTHLY_PRICES} from '../config/posPlanDetails';
 import {authenticatedFetch as fetch} from '../../../../core/api/sessionFetch';
 import { FormEvent, useEffect, useRef, useState } from "react";
+import {usePosCrmVisibility} from '../hooks/usePosCrmVisibility';
 import { emitPosBusinessUpdated } from "../config/posBusinessEvents";
 import { hasRequiredPlan, type PosPlan } from "../config/posPlanAccess";
 import { getPosApiBaseUrl } from "../config/posEnv";
@@ -269,6 +270,8 @@ export const FeatureUnlockModal = ({
   const [elements, setElements] = useState<StripeElements | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const planCheckoutContext = open && step === "plans" && !catalogAiPacks && !cfdiPacks ? resolveCheckoutContext() : null;
+  const crmVisible = usePosCrmVisibility(planCheckoutContext?.businessId ?? 0, planCheckoutContext?.token ?? "");
   const paymentElementRef = useRef<HTMLDivElement | null>(null);
   const autoCheckoutKeyRef = useRef("");
 
@@ -604,10 +607,16 @@ export const FeatureUnlockModal = ({
                   <img className="pos-feature-unlock__plan-icon" src={PLAN_PRESENTATION[plan.plan].icon} alt="" width="64" height="80" />
                 </div>
                 <div className="pos-feature-unlock__plan-price"><b><small>$</small>{plan.amount}</b><span>MXN / mes</span></div>
-                <ul className="pos-feature-unlock__plan-highlights">{PLAN_DETAILS[plan.plan].benefits.slice(1, 5).map(benefit => <li key={benefit}><span aria-hidden="true">✓</span>{benefit}</li>)}</ul>
+                <ul className="pos-feature-unlock__plan-highlights">
+                  {PLAN_DETAILS[plan.plan].benefits.slice(1, 5).map(benefit => <li key={benefit}><span aria-hidden="true">✓</span>{benefit}</li>)}
+                  {plan.plan === 'PRO' && crmVisible && <li><span aria-hidden="true">✓</span>{PRO_CRM_BENEFIT}</li>}
+                </ul>
                 <details className="pos-feature-unlock__plan-benefits">
                   <summary>Ver todos los beneficios</summary>
-                  <ul>{PLAN_DETAILS[plan.plan].benefits.map(benefit=><li key={benefit}>{benefit}</li>)}</ul>
+                  <ul>
+                    {PLAN_DETAILS[plan.plan].benefits.map(benefit => <li key={benefit}>{benefit}</li>)}
+                    {plan.plan === 'PRO' && crmVisible && <li>{PRO_CRM_BENEFIT}</li>}
+                  </ul>
                 </details>
                 <button className="pos-feature-unlock__plan-select" type="button" onClick={()=>selectPlan(plan)} disabled={loading}>Elegir {getPlanDisplayName(plan.plan)}</button>
               </article>
