@@ -1,7 +1,7 @@
 export type OfficialPaidPlan = 'ESSENTIAL' | 'START' | 'PRO';
 export const OFFICIAL_MONTHLY_PRICES: Record<OfficialPaidPlan, number> = {ESSENTIAL:89,START:199,PRO:399};
 
-export const PRO_CRM_BENEFIT = 'CRM incluido: contactos, oportunidades, etapas de venta y seguimientos';
+export const PRO_CRM_BENEFIT = 'CRM sin IA incluido: clientes, ventas, seguimientos, solicitudes, conversaciones, WhatsApp y prospectos de Meta';
 
 export const PLAN_DETAILS = {
   GRATUITO: {

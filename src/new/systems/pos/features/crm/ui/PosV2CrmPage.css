@@ -6,3 +6,5 @@
 .rvk-crm__list{min-height:0;min-width:0;overscroll-behavior:contain}
 .rvk-crm__list > *{flex-shrink:0}
 .rvk-crm__preview{max-height:120px;overflow:auto}
+
+.rvk-crm__agent-form fieldset{border:1px solid var(--pos-border,#777);border-radius:12px;padding:16px;display:grid;gap:12px;min-width:0}.rvk-crm__agent-form fieldset input[type=checkbox]{width:18px;min-height:18px;height:18px;margin-right:8px;vertical-align:middle}

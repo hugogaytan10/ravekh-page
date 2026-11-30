@@ -310,7 +310,7 @@ export const PosV2OnlineOrdersPage = () => {
                   <p><strong>Dirección:</strong> {selectedOrder.address || "No disponible"}</p>
                   <p><strong>Método de pago:</strong> {selectedOrder.paymentMethod || "No disponible"}</p>
                   <p><strong>Tipo de entrega:</strong> {selectedOrder.deliveryMethod || "No disponible"}</p>
-                  <p><strong>Total:</strong> {formatCurrency(selectedOrder.total)}</p>
+                  {selectedOrder.deliveryMethod==="Entrega a domicilio"&&<p><strong>Envío:</strong> {formatCurrency(selectedOrder.shippingCost)}</p>}<p><strong>Total:</strong> {formatCurrency(selectedOrder.total)}</p>
                   <section className="pos-v2-online-orders__items">
                     <h4>Items del pedido</h4>
                     {summarizeItems(selectedOrder.items).length > 0 ? (
@@ -365,7 +365,7 @@ export const PosV2OnlineOrdersPage = () => {
               <p><strong>Dirección:</strong> {printingOrder.address || "No disponible"}</p>
               <p><strong>Método de pago:</strong> {printingOrder.paymentMethod || "No disponible"}</p>
               <p><strong>Tipo de entrega:</strong> {printingOrder.deliveryMethod || "No disponible"}</p>
-              <p><strong>Total:</strong> {formatCurrency(printingOrder.total)}</p>
+              {printingOrder.deliveryMethod==="Entrega a domicilio"&&<p><strong>Envío:</strong> {formatCurrency(printingOrder.shippingCost)}</p>}<p><strong>Total:</strong> {formatCurrency(printingOrder.total)}</p>
             </div>
             <div className="print-card">
               <h2>Productos</h2>

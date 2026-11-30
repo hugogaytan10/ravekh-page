@@ -1,3 +1,4 @@
+import type {AgentOrderSettings} from "../ui/CrmOrderSettingsFields";
 import type { HttpClient } from "../../../../../core/api/HttpClient";
 import { FetchHttpClient } from "../../../../../core/api/FetchHttpClient";
 import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
@@ -8,7 +9,7 @@ export type CrmContact = { Id: number; Name: string; Email?: string; PhoneNumber
 export type CrmOpportunity = { Id: number; Title: string; Status?: string; Amount?: number; Currency?: string; Contact_Id?: number };
 export type CrmActivity = { Id: number; Title: string; Status: string; Kind: string; Due_At?: string };
 export type CrmChannel = { Id:number; Provider:string; External_Account_Id:string; Enabled:number|boolean; Webhook_Subscribed_At?:string|null };
-export type CrmAgent = { Id:number; Name:string; Instructions:string; Enabled:number|boolean; Model_Name?:string };
+export type CrmAgent = { Id:number; Name:string; Instructions:string; Enabled:number|boolean; Model_Name?:string; Order_Settings?:AgentOrderSettings|null };
 export type MetaDiagnostic = { local:{enabled:boolean;webhookSubscribed:boolean;phoneNumberId:string;wabaId:string|null}; meta:{reachable:boolean;reason?:string;wabaName?:string;displayPhoneNumber?:string;verifiedName?:string} };
 export type CrmBillingStatus = {
   includedBasic: boolean; canSubscribe: boolean; currentPlan: string | null;
@@ -31,8 +32,10 @@ export class CrmWebApi {
     if (!result?.success) throw new Error(result?.message || "No se pudo completar la operación.");
     return result.data;
   }
-  entitlements() {
-    return this.get<{plan:string; capabilities:Record<string,{enabled:boolean}>}>("entitlements");
+  async entitlements() {
+    const result = await this.client.request<{success:boolean; plan:string; capabilities:Record<string,{enabled:boolean}>}>({method:"GET",path:"entitlements",token:this.token});
+    if (!result?.success || !result.capabilities) throw new Error("No se pudieron consultar los permisos del CRM.");
+    return result;
   }
   billingStatus() { return this.get<CrmBillingStatus>("crm/billing/status"); }
   checkout(plan:string) { return this.send<{url:string}>("POST", "crm/billing/checkout", {plan}); }
@@ -90,8 +93,8 @@ export class CrmWebApi {
   subscribeWebhook(id:number) { return this.send<unknown>("POST",`crm/channels/whatsapp/${id}/subscribe-webhook`,{}); }
   sendWhatsApp(conversationId:number,body:string) { return this.send<{Id:number;Delivery_Status?:string}>("POST",`crm/channels/whatsapp/${conversationId}/messages`,{Body:body}); }
   agents() { return this.get<CrmAgent[]>("crm/ai/agents"); }
-  createAgent(name:string,instructions:string) { return this.send<unknown>("POST","crm/ai/agents",{Name:name,Instructions:instructions}); }
-  updateAgent(id:number,body:{Name?:string;Instructions?:string;Enabled?:boolean}) { return this.send<unknown>("PATCH",`crm/ai/agents/${id}`,body); }
+  createAgent(name:string,instructions:string,Order_Settings?:AgentOrderSettings) { return this.send<unknown>("POST","crm/ai/agents",{Name:name,Instructions:instructions,...(Order_Settings?{Order_Settings}:{})}); }
+  updateAgent(id:number,body:{Name?:string;Instructions?:string;Enabled?:boolean;Order_Settings?:AgentOrderSettings}) { return this.send<unknown>("PATCH",`crm/ai/agents/${id}`,body); }
   previewAi(id:number,agentId:number) {return this.send<{Body:string;Status:string}>("POST",`crm/ai/conversations/${id}/preview`,{Agent_Id:agentId});}
   conversations() { return this.get<Conversation[]>("crm/inbox/conversations"); }
   conversation(id: number) { return this.get<Conversation>(`crm/inbox/conversations/${id}`); }
