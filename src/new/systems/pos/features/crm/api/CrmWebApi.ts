@@ -10,6 +10,11 @@ export type CrmActivity = { Id: number; Title: string; Status: string; Kind: str
 export type CrmChannel = { Id:number; Provider:string; External_Account_Id:string; Enabled:number|boolean; Webhook_Subscribed_At?:string|null };
 export type CrmAgent = { Id:number; Name:string; Instructions:string; Enabled:number|boolean; Model_Name?:string };
 export type MetaDiagnostic = { local:{enabled:boolean;webhookSubscribed:boolean;phoneNumberId:string;wabaId:string|null}; meta:{reachable:boolean;reason?:string;wabaName?:string;displayPhoneNumber?:string;verifiedName?:string} };
+export type CrmBillingStatus = {
+  includedBasic: boolean; canSubscribe: boolean; currentPlan: string | null;
+  subscription: object | null;
+  plans: Array<{code:string; name:string; description:string; amountCents:number; currency:string; interval:string}>;
+};
 type Envelope<T> = { success: boolean; data: T; message?: string };
 
 /** The CRM controller returns {success,data}; unlike legacy POS resources. */
@@ -26,6 +31,12 @@ export class CrmWebApi {
     if (!result?.success) throw new Error(result?.message || "No se pudo completar la operación.");
     return result.data;
   }
+  entitlements() {
+    return this.get<{plan:string; capabilities:Record<string,{enabled:boolean}>}>("entitlements");
+  }
+  billingStatus() { return this.get<CrmBillingStatus>("crm/billing/status"); }
+  checkout(plan:string) { return this.send<{url:string}>("POST", "crm/billing/checkout", {plan}); }
+  billingPortal() { return this.send<{url:string}>("POST", "crm/billing/portal", {}); }
   subscribeInbox(onChange:()=>void,onError:(message:string)=>void):()=>void {
     let closed=false;
     let controller:AbortController|undefined;

@@ -3,11 +3,11 @@ import {usePosCrmVisibility} from "../../../shared/hooks/usePosCrmVisibility";
 import {POS_V2_PATHS} from "../../../routing/PosV2Paths";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PosV2Shell } from "../../../shared/ui/PosV2Shell";
-import { readPosSessionSnapshot } from "../../../shared/config/posSession";
-import { CrmWebApi, Conversation, CrmMessage, CrmContact, CrmOpportunity, CrmActivity, CrmChannel, CrmAgent, MetaDiagnostic } from "../api/CrmWebApi";
+import { readPosSessionSnapshot, resolvePosOperatorRole } from "../../../shared/config/posSession";
+import { CrmWebApi, Conversation, CrmMessage, CrmContact, CrmOpportunity, CrmActivity, CrmChannel, CrmAgent, MetaDiagnostic, type CrmBillingStatus } from "../api/CrmWebApi";
 import "./PosV2CrmPage.css";
 
-type View = "inbox" | "contacts" | "opportunities" | "activities" | "channels" | "agent";
+type View = "inbox" | "contacts" | "opportunities" | "activities" | "channels" | "agent" | "billing";
 const mergeMessages = (entries:CrmMessage[], current:CrmMessage[], sending=false) => {
   const known=new Map(current.map(message=>[String(message.Id),message]));
   const ranks:Record<string,number>={SENT:2,DELIVERED:3,READ:4};
@@ -33,7 +33,20 @@ export function PosV2CrmPage() {
 function CrmWorkspace() {
   const { token } = useMemo(() => readPosSessionSnapshot(), []);
   const api = useMemo(() => new CrmWebApi(token || ""), [token]);
-  const [view, setView] = useState<View>("inbox");
+  const [requestedView, setView] = useState<View>("inbox");
+  const [access, setAccess] = useState<Awaited<ReturnType<CrmWebApi["entitlements"]>> | null>(null);
+  const [billing, setBilling] = useState<CrmBillingStatus | null>(null);
+  const canAdmin = resolvePosOperatorRole(token || "") === "admin";
+  const can = (key:string) => access?.capabilities[key]?.enabled === true;
+  const tabs: Array<[View,string]> = [["inbox","Conversaciones"],["contacts","Contactos"],["opportunities","Oportunidades"],["activities","Actividades"],["channels","Conectar Meta"],["agent","Agente IA"],["billing","Planes CRM"]];
+  const availableTabs = tabs.filter(([key]) => {
+    if (key === "billing") return true;
+    if (key === "inbox") return can("CRM_INBOX");
+    if (key === "channels") return can("CRM_WHATSAPP");
+    if (key === "agent") return can("CRM_AI_READ");
+    return can("CRM_ACCESS");
+  });
+  const view = availableTabs.some(([key]) => key === requestedView) ? requestedView : availableTabs[0][0];
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selected, setSelected] = useState<Conversation | null>(null);
   const conversationRequest = useRef(0);
@@ -76,10 +89,20 @@ function CrmWorkspace() {
       if (tab === "activities") setActivities(await api.activities());
       if (tab === "channels") setChannels(await api.channels());
       if (tab === "agent") setAgents(await api.agents());
+      if (tab === "billing") setBilling(await api.billingStatus());
     } catch (cause) { setError(errorText(cause)); }
     finally { setLoading(false); }
   }, [api, token]);
-  useEffect(() => { void refresh(view); }, [refresh, view]);
+  useEffect(() => {
+    let active = true;
+    const fetchAccess = () => { void api.entitlements().then(result => {
+      if (active) setAccess(result);
+    }).catch(cause => { if (active) setError(errorText(cause)); }); };
+    fetchAccess();
+    window.addEventListener("focus", fetchAccess);
+    return () => { active = false; window.removeEventListener("focus", fetchAccess); };
+  }, [api]);
+  useEffect(() => { if (access) void refresh(view); }, [refresh, view, access]);
   useEffect(() => {
     if (view !== "channels") return;
     const refreshChannels = () => { void refresh("channels"); };
@@ -101,7 +124,7 @@ function CrmWorkspace() {
     }).catch(()=>{if(lastReadRef.current.get(conversationId)===latest)lastReadRef.current.delete(conversationId);});
   },[api]);
   useEffect(() => {
-    if (!token || view !== "inbox" || busy || loading || conversationLoading) return;
+    if (!access?.capabilities.CRM_INBOX?.enabled || !token || view !== "inbox" || busy || loading || conversationLoading) return;
     let disposed = false;
     let running = false;
     let dirty = false;
@@ -285,15 +308,36 @@ function CrmWorkspace() {
       setBusy(false);
     }
   };
+  const openBilling = async (plan?:string) => {
+    setBusy(true); setError("");
+    try {
+      const {url} = plan ? await api.checkout(plan) : await api.billingPortal();
+      if (!url?.startsWith("https://")) throw new Error("Stripe no devolvió un enlace válido.");
+      window.location.assign(url);
+    } catch (cause) { setError(errorText(cause)); }
+    finally { setBusy(false); }
+  };
   const filtered = conversations.filter(c => `${c.Contact_Name || ""} ${c.Subject || ""} ${c.Last_Message_Body || ""}`.toLowerCase().includes(filter.toLowerCase()));
   return <PosV2Shell title="CRM" subtitle="Conversaciones y seguimiento comercial">
     <div className="rvk-crm">
       <nav className="rvk-crm__tabs" aria-label="Secciones CRM">
-        {([ ["inbox", "Conversaciones"], ["contacts", "Contactos"], ["opportunities", "Oportunidades"], ["activities", "Actividades"], ["channels", "Conectar Meta"], ["agent", "Agente IA"] ] as const).map(([key,label]) => <button type="button" key={key} className={view===key ? "active" : ""} onClick={() => { conversationRequest.current += 1; setConversationLoading(false); setView(key); setSelected(null); }}>{label}</button>)}
+        {availableTabs.map(([key,label]) => <button type="button" key={key} className={view===key ? "active" : ""} onClick={() => { conversationRequest.current += 1; setConversationLoading(false); setView(key); setSelected(null); }}>{label}</button>)}
       </nav>
       {success && <p className="rvk-crm__success" role="status">{success}</p>}
       {error && <p className="rvk-crm__error" role="alert">{error}</p>}
       {loading && <p role="status">Cargando {view === "inbox" ? "conversaciones" : "información"}…</p>}
+      {access && view === "billing" && billing && <section className="rvk-crm__panel">
+        <h3>Planes CRM</h3>
+        {billing.includedBasic && <p>Tu plan PRO incluye contactos, oportunidades y seguimientos.</p>}
+        <div className="rvk-crm__rows">{billing.plans.map(plan => <div key={plan.code}>
+          <span><strong>{plan.name}{billing.currentPlan === plan.code ? " · Actual" : ""}</strong>
+          <small>{plan.description}</small>
+          <small>{new Intl.NumberFormat("es-MX",{style:"currency",currency:plan.currency}).format(plan.amountCents / 100)} / {plan.interval === "month" ? "mes" : "año"}</small></span>
+          {canAdmin && billing.canSubscribe && <button type="button" disabled={busy} onClick={()=>void openBilling(plan.code)}>Contratar</button>}
+        </div>)}</div>
+        {canAdmin && billing.subscription && <button type="button" disabled={busy} onClick={()=>void openBilling()}>Administrar suscripción</button>}
+        {!billing.plans.length && <p>No hay planes CRM disponibles para contratar en este momento.</p>}
+      </section>}
       {view === "inbox" && <div className="rvk-crm__chat">
         <aside className="rvk-crm__list"><input autoCorrect="on" spellCheck={true} aria-label="Buscar conversación" placeholder="Buscar conversación" value={filter} onChange={e => setFilter(e.target.value)} />
           {filtered.map(c => <button type="button" key={c.Id} disabled={busy} onClick={() => void open(c)} className={selected?.Id === c.Id ? "active" : ""}><strong>{c.Contact_Name || c.Subject || `Conversación #${c.Id}`}</strong><span>{c.Last_Message_Body || "Sin mensajes"}</span><small>{c.Channel || "Interno"} · {c.Status}{Number(c.Unread_Count)>0 ? ` · ${c.Unread_Count} nuevos` : ""}</small></button>)}
