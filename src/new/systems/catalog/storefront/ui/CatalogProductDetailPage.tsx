@@ -1,3 +1,4 @@
+import "./CatalogProductDetailPage.css";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -300,6 +301,13 @@ export const CatalogProductDetailPage = () => {
     navigate("/catalogo/pedido");
   };
 
+  useEffect(()=>{
+    if(loading||!product||location.hash!=='#precios-mayoreo')return;
+    const section=document.getElementById('precios-mayoreo');
+    section?.scrollIntoView({block:'start'});
+    section?.focus({preventScroll:true});
+  },[loading,product,location.hash]);
+
   if (loading)
     return (
       <main className="mx-auto grid max-w-5xl gap-4 p-4">
@@ -513,37 +521,7 @@ export const CatalogProductDetailPage = () => {
               </div>
             </div>
 
-            {hasWholesaleOffer ? (
-              <div className="relative mt-3 grid gap-2">
-                <div className="grid gap-1.5">
-                  {selectedWholesaleTiers.map((tier) => (
-                    <div
-                      key={tier.id ?? tier.minQuantity}
-                      className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
-                        activeWholesaleTier?.minQuantity === tier.minQuantity
-                          ? "border-[var(--text-primary)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                          : "border-[var(--border-default)] bg-transparent text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      <span className="font-semibold">Desde {tier.minQuantity} pzas.</span>
-                      <strong>{formatCatalogPrice(tier.price, money)} c/u</strong>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-secondary)]">
-                  {nextWholesaleTier ? (
-                    <span>Agrega {Math.max(nextWholesaleTier.minQuantity - quantity, 0)} más para {formatCatalogPrice(nextWholesaleTier.price, money)} c/u.</span>
-                  ) : activeWholesaleTier ? (
-                    <span>Ya tienes el mejor precio disponible.</span>
-                  ) : null}
-                  {activeWholesaleTier ? (
-                    <span className="rounded-full bg-[var(--bg-surface)] px-2 py-1 text-[var(--text-primary)] shadow-sm">
-                      Aplicado: {formatCatalogPrice(activeWholesaleTier.price, money)} / pza.
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
+
           </div>
           {variants.length > 0 ? (
             <div className="grid gap-2">
@@ -640,6 +618,17 @@ export const CatalogProductDetailPage = () => {
               </div>
             </div>
           ) : null}
+          {hasWholesaleOffer&&product.showPrice!==false&&<section id="precios-mayoreo" tabIndex={-1} className="catalog-product-wholesale" aria-labelledby="precios-mayoreo-titulo">
+            <header><div><span className="catalog-product-wholesale__eyebrow">MAYOREO</span><h2 id="precios-mayoreo-titulo">Precios por cantidad</h2></div><span className="catalog-product-wholesale__count">{selectedWholesaleTiers.length} {selectedWholesaleTiers.length===1?"nivel":"niveles"}</span></header>
+            <p>El precio por pieza se actualiza automáticamente al cambiar la cantidad.</p>
+            <div className="catalog-product-wholesale__table">
+              <table><thead><tr><th scope="col">Cantidad</th><th scope="col">Precio por pieza</th></tr></thead><tbody>
+                <tr className={!isWholesaleActive?"is-current":undefined}><td>1 pieza</td><td>{formatCatalogPrice(baseDisplayPrice,money)}</td></tr>
+                {selectedWholesaleTiers.map(tier=><tr key={tier.id??tier.minQuantity} className={activeWholesaleTier?.minQuantity===tier.minQuantity?"is-current":undefined}><td>Desde {tier.minQuantity} piezas{activeWholesaleTier?.minQuantity===tier.minQuantity&&<small className="catalog-product-wholesale__applied">Precio actual</small>}</td><td>{formatCatalogPrice(tier.price,money)}</td></tr>)}
+              </tbody></table>
+            </div>
+            <p className="catalog-product-wholesale__hint" aria-live="polite">{nextWholesaleTier?"El siguiente nivel comienza en "+nextWholesaleTier.minQuantity+" piezas.":"Tienes aplicado el último nivel de mayoreo."}</p>
+          </section>}
           <div className="flex items-center gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2">
             <button
               className="grid h-9 w-9 place-items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-lg text-[var(--text-primary)]"

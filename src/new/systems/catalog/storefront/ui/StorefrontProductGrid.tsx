@@ -1,13 +1,12 @@
 import { memo, useMemo } from "react";
 import { NavLink } from "react-router-dom";
-import { FiEye, FiShoppingCart, FiTrash2 } from "react-icons/fi";
+import { FiEye, FiShoppingCart, FiTrash2, FiChevronRight } from "react-icons/fi";
 import { StorefrontProduct } from "../model/CatalogStorefrontModels";
 import {
   formatCatalogPrice,
   getApplicableWholesaleTier,
   getEffectiveCatalogPrice,
   getEffectiveCatalogPriceForQuantity,
-  getNextWholesaleTier,
   normalizeWholesalePriceTiers,
 } from "./catalogPrice";
 
@@ -64,10 +63,6 @@ const ProductCard = memo(({
   );
   const activeWholesaleTier = useMemo(
     () => getApplicableWholesaleTier(wholesaleTiers, priceQuantity),
-    [priceQuantity, wholesaleTiers],
-  );
-  const nextWholesaleTier = useMemo(
-    () => getNextWholesaleTier(wholesaleTiers, priceQuantity),
     [priceQuantity, wholesaleTiers],
   );
   const regularEffectivePrice = useMemo(
@@ -130,28 +125,11 @@ const ProductCard = memo(({
           </button>
         </div>
 
-        {hasWholesaleRule ? (
-          <div className={`catalog-v2-grid__wholesale-note${isWholesaleActive ? " is-active" : ""}`}>
-            <div className="catalog-v2-grid__wholesale-note-head">
-              <span>{isWholesaleActive ? "Mayoreo activo" : `${wholesaleTiers.length} nivel${wholesaleTiers.length === 1 ? "" : "es"}`}</span>
-              {activeWholesaleTier ? <strong>{formatCatalogPrice(activeWholesaleTier.price, formatPrice)} c/u</strong> : null}
-            </div>
-            <div className="catalog-v2-grid__wholesale-tiers">
-              {wholesaleTiers.map((tier) => (
-                <div key={tier.id ?? `${product.id}-${tier.minQuantity}`} className={activeWholesaleTier?.minQuantity === tier.minQuantity ? "is-current" : ""}>
-                  <span>Desde {tier.minQuantity} pzas.</span>
-                  <strong>{formatCatalogPrice(tier.price, formatPrice)}</strong>
-                </div>
-              ))}
-            </div>
-            {nextWholesaleTier ? (
-              <p>
-                {hasInCart
-                  ? `Agrega ${Math.max(nextWholesaleTier.minQuantity - qty, 0)} más para ${formatCatalogPrice(nextWholesaleTier.price, formatPrice)} c/u.`
-                  : `Mayoreo desde ${wholesaleTiers[0].minQuantity} piezas.`}
-              </p>
-            ) : isWholesaleActive ? <p>Ya tienes el mejor precio disponible.</p> : null}
-          </div>
+        {hasWholesaleRule && shouldShowPrice ? (
+          <NavLink to={"/catalogo/producto/"+product.id+"/"+(phone??"")+"#precios-mayoreo"} state={{catalogPage:page,catalogProductId:product.id}} className={"catalog-v2-grid__wholesale-preview"+(isWholesaleActive?" is-active":"")} aria-label={"Ver precios por cantidad de "+product.name}>
+            <span><strong>{isWholesaleActive?"Mayoreo activo":"Mayoreo"}</strong><small>{"Desde "+(activeWholesaleTier?.minQuantity??wholesaleTiers[0].minQuantity)+" pzas."}</small></span>
+            <FiChevronRight aria-hidden="true"/>
+          </NavLink>
         ) : null}
       </div>
 

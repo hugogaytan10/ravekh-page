@@ -1,0 +1,19 @@
+
+.catalog-product-wholesale{scroll-margin-top:24px;min-width:0;border:1px solid var(--border-default,#e4e0ec);border-radius:16px;padding:18px;background:var(--bg-surface,#fff);color:var(--text-primary,#172033)}
+.catalog-product-wholesale header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.catalog-product-wholesale__eyebrow{font-size:10px;font-weight:700;letter-spacing:.1em;color:#7c3aed}
+.catalog-product-wholesale h2{margin:4px 0 0;font-size:17px;font-weight:700;line-height:1.4}
+.catalog-product-wholesale__count{padding:5px 9px;border-radius:20px;white-space:nowrap;background:#f1ebfa;color:#6d28d9;font-size:11px;font-weight:600}
+.catalog-product-wholesale p{margin:10px 0 14px;font-size:12px;line-height:1.6;color:var(--text-secondary,#64748b)}
+.catalog-product-wholesale__table{border:1px solid var(--border-default,#e4e0ec);border-radius:12px;overflow:hidden}
+.catalog-product-wholesale table{border-collapse:collapse;width:100%;font-size:13px}
+.catalog-product-wholesale th{padding:11px 12px;background:var(--bg-subtle,#f8fafc);text-align:left;font-size:11px;font-weight:600;color:var(--text-muted,#64748b)}
+.catalog-product-wholesale td{padding:12px;border-top:1px solid var(--border-default,#e4e0ec)}
+.catalog-product-wholesale td:last-child,.catalog-product-wholesale th:last-child{text-align:right;white-space:nowrap}
+.catalog-product-wholesale td:last-child{font-variant-numeric:tabular-nums;font-weight:700}
+.catalog-product-wholesale tr.is-current td{background:#f4effc;color:#6d28d9}
+.catalog-product-wholesale__applied{display:block;font-size:10px;font-weight:600;margin-top:3px}
+.catalog-product-wholesale .catalog-product-wholesale__hint{margin:12px 0 0;font-size:11px}
+:root[data-theme="dark"] .catalog-product-wholesale__eyebrow{color:#c4b5fd}
+:root[data-theme="dark"] .catalog-product-wholesale__count,:root[data-theme="dark"] .catalog-product-wholesale tr.is-current td{background:#302345;color:#e1d3fb}
+@media(max-width:360px){.catalog-product-wholesale{padding:14px}.catalog-product-wholesale th,.catalog-product-wholesale td{padding:10px}}
