@@ -6,6 +6,7 @@ import { PosV2Shell } from "../../../shared/ui/PosV2Shell";
 import { readPosSessionSnapshot, resolvePosOperatorRole } from "../../../shared/config/posSession";
 import { CrmWebApi, Conversation, CrmMessage, CrmContact, CrmOpportunity, CrmActivity, CrmChannel, CrmAgent, MetaDiagnostic, type CrmBillingStatus } from "../api/CrmWebApi";
 import "./PosV2CrmPage.css";
+import {CrmOpportunityEditor} from "./CrmOpportunityEditor";
 import {CrmOrderSettingsFields,emptyOrderSettings,orderSettingsDraft,orderSettingsPayload} from "./CrmOrderSettingsFields";
 
 type View = "inbox" | "contacts" | "opportunities" | "activities" | "channels" | "agent" | "billing";
@@ -61,6 +62,7 @@ function CrmWorkspace() {
   const draftsRef=useRef(new Map<number,string>());
   const [contacts, setContacts] = useState<CrmContact[]>([]);
   const [opportunities, setOpportunities] = useState<CrmOpportunity[]>([]);
+  const [opportunityId,setOpportunityId] = useState<number|null>(null);
   const [activities, setActivities] = useState<CrmActivity[]>([]);
   const [draft, setDraft] = useState("");
   const [name, setName] = useState("");
@@ -359,7 +361,7 @@ function CrmWorkspace() {
         </> : <div className="rvk-crm__empty">Selecciona una conversación para ver su historial.</div>}</section>
       </div>}
       {view === "contacts" && <section className="rvk-crm__panel"><h3>Contactos</h3><form onSubmit={createContact} className="rvk-crm__form"><input autoCorrect="on" spellCheck={true} aria-label="Nombre" placeholder="Nombre del contacto" value={name} onChange={e=>setName(e.target.value)} required maxLength={160}/><input aria-label="Teléfono" placeholder="Teléfono (opcional)" value={phone} onChange={e=>setPhone(e.target.value)} maxLength={45}/><button disabled={busy} type="submit">Agregar contacto</button></form><div className="rvk-crm__rows">{contacts.map(c=><div key={c.Id}><span><strong>{c.Name}</strong><small>{c.PhoneNumber || c.Email || "Sin teléfono"}</small></span><button disabled={busy} onClick={()=>void createConversation(c.Id)}>Abrir conversación</button></div>)}</div></section>}
-      {view === "opportunities" && <section className="rvk-crm__panel"><h3>Oportunidades</h3><div className="rvk-crm__rows">{opportunities.map(o=><div key={o.Id}><span><strong>{o.Title}</strong><small>{o.Status || "OPEN"}</small></span><span>{Number(o.Amount || 0).toLocaleString("es-MX",{style:"currency",currency:o.Currency || "MXN"})}</span></div>)}{!loading && !opportunities.length && <p>No hay oportunidades registradas.</p>}</div></section>}
+      {view === "opportunities" && <section className="rvk-crm__panel"><h3>Oportunidades</h3><div className="rvk-crm__rows">{opportunities.map(o=><div key={o.Id}><span><strong>{o.Title}</strong><small>{({OPEN:"Abierta",WON:"Ganada",LOST:"Perdida"} as const)[o.Status]||o.Status}</small></span><span>{o.Amount==null?"Sin importe":Number(o.Amount).toLocaleString("es-MX",{style:"currency",currency:o.Currency||"MXN"})}</span><button type="button" onClick={()=>setOpportunityId(o.Id)}>Administrar</button></div>)}{!loading && !opportunities.length && <p>No hay oportunidades registradas.</p>}</div>{opportunityId!==null&&<CrmOpportunityEditor key={opportunityId} id={opportunityId} api={api} onChanged={()=>void refresh("opportunities")} onClose={()=>setOpportunityId(null)}/>}</section>}
       {view === "channels" && <section className="rvk-crm__panel rvk-crm__settings">
         <h3>Conectar WhatsApp con Meta</h3><p>Conecta tu cuenta de WhatsApp Business a RAVEKH. La conexión se registra primero como pendiente y solo se activa tras la verificación real del webhook de Meta.</p>
         <button type="button" disabled={busy} onClick={()=>void beginMeta()}>{busy ? "Procesando…" : "Conectar con Meta"}</button>

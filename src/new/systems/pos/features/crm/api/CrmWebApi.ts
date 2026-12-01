@@ -6,7 +6,7 @@ import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
 export type Conversation = { Id: number; Contact_Name?: string; Subject?: string; Status: string; Channel?: string; Control_Mode?: string; Version: number; Last_Message_Body?: string; Unread_Count?: number };
 export type CrmMessage = { Id: number; Local_Key?: string; Body: string; Direction: string; Sender_Type?: string; Created_At: string; Delivery_Status?: string };
 export type CrmContact = { Id: number; Name: string; Email?: string; PhoneNumber?: string; Source?: string };
-export type CrmOpportunity = { Id: number; Title: string; Status?: string; Amount?: number; Currency?: string; Contact_Id?: number };
+export type CrmOpportunity = {Id:number;Title:string;Status:"OPEN"|"WON"|"LOST";Pipeline_Id:number;Stage_Id:number;Amount?:number|null;Currency?:string;Contact_Id?:number;Loss_Reason?:string|null;Closed_At?:string|null;Stage_Name?:string;Pipeline_Name?:string;Contact_Name?:string;Owner_Name?:string};
 export type CrmActivity = { Id: number; Title: string; Status: string; Kind: string; Due_At?: string };
 export type CrmChannel = { Id:number; Provider:string; External_Account_Id:string; Enabled:number|boolean; Webhook_Subscribed_At?:string|null };
 export type CrmAgent = { Id:number; Name:string; Instructions:string; Enabled:number|boolean; Model_Name?:string; Order_Settings?:AgentOrderSettings|null };
@@ -101,6 +101,9 @@ export class CrmWebApi {
   messages(id: number) { return this.get<CrmMessage[]>(`crm/inbox/conversations/${id}/messages`); }
   contacts() { return this.get<CrmContact[]>("crm/contacts"); }
   opportunities() { return this.get<CrmOpportunity[]>("crm/opportunities"); }
+  opportunity(id:number) {return this.get<CrmOpportunity>(`crm/opportunities/${id}`);}
+  stages(pipelineId:number) {return this.get<Array<{Id:number;Name:string}>>(`crm/pipelines/${pipelineId}/stages`);}
+  updateOpportunity(id:number,body:{Stage_Id?:number;Status?:"OPEN"|"WON"|"LOST";Loss_Reason?:string;Expected_Status?:string;Expected_Stage_Id?:number}) {return this.send<CrmOpportunity>("PATCH",`crm/opportunities/${id}`,body);}
   activities() { return this.get<CrmActivity[]>("crm/activities"); }
   createContact(body: { Name: string; Email?: string; PhoneNumber?: string }) { return this.send<{Id:number}>("POST", "crm/contacts", body); }
   createConversation(contactId: number) { return this.send<{Id:number}>("POST", "crm/inbox/conversations", { Contact_Id: contactId }); }

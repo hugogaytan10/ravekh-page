@@ -1,3 +1,4 @@
+import {FeatureUnlockModal} from '../../../shared/ui/FeatureUnlockModal';
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ModernSystemsFactory } from "../../../../../index";
 import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
@@ -35,6 +36,7 @@ export const PosV2EmployeesPage = () => {
   const [employees, setEmployees] = useState<EmployeeVm[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [addonOpen,setAddonOpen]=useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [openForm, setOpenForm] = useState(false);
@@ -166,6 +168,7 @@ export const PosV2EmployeesPage = () => {
       resetForm();
       await loadEmployees();
     } catch (cause) {
+      if(cause instanceof Error&&/Tu plan permite hasta .*empleados/.test(cause.message))setAddonOpen(true);
       setError(cause instanceof Error ? cause.message : "No fue posible guardar el empleado.");
     } finally {
       setSaving(false);
@@ -189,6 +192,7 @@ export const PosV2EmployeesPage = () => {
 
   return (
     <PosV2Shell title="Empleados" >
+      <FeatureUnlockModal open={addonOpen} onClose={()=>setAddonOpen(false)} addonCapability="POS_EXTRA_EMPLOYEES" onPaymentSuccess={()=>{setError(null);setToast("Complemento activado. Vuelve a guardar el empleado; tus datos siguen en el formulario.");}}/>
       <section className="pos-v2-employees">
         <header>
           <div><h2>Tu equipo</h2><p>Administra a las personas que trabajan contigo.</p></div>

@@ -22,14 +22,14 @@ export const PLAN_DETAILS = {
     benefits: [
       'Catálogo en línea y punto de venta',
       'Productos, ventas y visitas ilimitados',
-      '1 imagen por producto',
+      '1 imagen en cada uno de los primeros 500 productos',
       '1 empleado · 1 matriz',
       'Reportes del día',
       'Sin variantes, mesas ni cupones',
       'Carga con IA y Excel no incluidas',
       'Marca RAVEKH destacada',
     ],
-    banner: ['Productos, ventas y visitas ilimitados', '1 imagen por producto', '1 empleado · 1 matriz', 'Catálogo, POS y reportes del día'],
+    banner: ['Productos, ventas y visitas ilimitados', '1 imagen en cada uno de los primeros 500 productos', '1 empleado · 1 matriz', 'Catálogo, POS y reportes del día'],
   },
   START: {
     benefits: [

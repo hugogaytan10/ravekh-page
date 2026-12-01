@@ -69,10 +69,11 @@ type AddonCharge = {billingMode?:"manual"|"prepaid"|"automatic";amount: number; 
 type MonthlyBilling = {
   offers: AddonOffer[];
   previousPlan?:string;
+  expiredAddons?:{code:string;units:number;periodEnd:number}[];
   manualGrants?:{code:string;units:number|null;expiresAt:string|null}[];
   subscriptions: (AddonCharge & {code: string; units: number; choices: AddonOffer[];
     next: {code: string; units: number; amount: number; effectiveAt: number | null} | null})[];
-  billing: {plan: string; planAmount: number | null; planExpiresAt: string | null; recurringSubtotal: number;
+  billing: {plan: string; planAmount: number | null; planExpiresAt: string | null; recurringSubtotal: number; renewalEstimate?:number;
     crm: AddonCharge | null; usage: {employees: number; additionalBranches: number}} | null;
 };
 
@@ -83,6 +84,7 @@ const addonLabel = (code: string) => code.startsWith("EMPLOYEES") ? "Empleados a
 
 export const PosV2MorePage = () => {
   const navigate = useNavigate();
+  const [addonPurchaseOpen,setAddonPurchaseOpen]=useState(false);
   const [query, setQuery] = useState("");
   const [betaLoadingId, setBetaLoadingId] = useState<string | null>(null);
   const [betaResult, setBetaResult] = useState<{
@@ -721,7 +723,7 @@ export const PosV2MorePage = () => {
               <p>En uso: {addons.billing.usage.employees} empleados y {addons.billing.usage.additionalBranches} sucursales adicionales a la matriz.</p>
               <p>Suscripciones automáticas anteriores: <strong>{addonPrice(addons.billing.recurringSubtotal)} MXN/mes</strong></p>
               {addons.billing.planAmount !== null && <p>
-                Plan base y complementos: <strong>{addonPrice(addons.billing.planAmount + addons.billing.recurringSubtotal)} MXN/mes estimados</strong>
+                Referencia para renovar la selección anterior: <strong>{addonPrice(addons.billing.renewalEstimate ?? (addons.billing.planAmount + addons.billing.recurringSubtotal))} MXN/mes estimados</strong>
               </p>}
               <small>El plan se paga cuando tú decidas. Al vencer vuelves a Gratuito; al pagar podrás ajustar tu selección anterior.</small>
               {addons.billing.crm && <p>
@@ -730,7 +732,10 @@ export const PosV2MorePage = () => {
               </p>}
               <p role="note">Eliminar empleados o sucursales no reembolsa el periodo ya pagado. No se generan cobros nuevos por eliminar o conservar registros.</p>
               <button type="button" className="pos-v2-more__plan-primary" onClick={openChangePlanModal}>Revisar plan y complementos antes de pagar</button>
+              {['ESSENTIAL','START','PRO'].includes(addons.billing.plan)&&<button type="button" className="pos-v2-more__plan-primary" onClick={()=>setAddonPurchaseOpen(true)}>Agregar complementos ahora</button>}
+              <FeatureUnlockModal open={addonPurchaseOpen} onClose={()=>setAddonPurchaseOpen(false)} addonCapability="*" onPaymentSuccess={()=>window.location.reload()}/>
               {addons.manualGrants?.filter(grant=>grant.code!=='POS_PURCHASED_CFDI').map(grant=><p key={grant.code}>{grant.code==='POS_EXTRA_EMPLOYEES'?`${grant.units} empleados adicionales`:grant.code==='POS_EXTRA_BRANCHES'?`${grant.units} sucursales adicionales`:grant.code==='POS_DAILY_ALERTS'?'Alertas diarias':grant.code==='POS_EXTRA_CATALOG_AI'?`${grant.units} productos IA`:'CRM'} · Activado por administración{grant.expiresAt?' · Vigente hasta '+grant.expiresAt.slice(0,10):' · Sin vencimiento'}</p>)}
+              {addons.expiredAddons?.map(item=><p key={"expired-"+item.code}>{addonLabel(item.code)} · Vencido el {addonDate(item.periodEnd)}. Sus registros se conservan; puedes reactivarlos al renovar.</p>)}
               {addons.subscriptions.map(item => {
                 const branches = item.code === "BRANCH_1";
                 const employees = item.code.startsWith("EMPLOYEES");

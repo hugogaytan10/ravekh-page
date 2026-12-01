@@ -1649,8 +1649,17 @@ export const ProductsV2PosPage = () => {
     }
   };
 
-  const handleImageInput = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageInput = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
+    const input=event.target;
+    if(normalizePlanValue(features.plan ?? productsLimit)==='ESSENTIAL') {
+      try {
+        const response=await fetch(new URL('products/image-policy'+(editingId?'?productId='+editingId:''),API_BASE_URL).toString(),{headers:{Authorization:'Bearer '+token}});
+        if(!response.ok)throw new Error('No se pudo verificar el límite de imágenes.');
+        const policy=await response.json();
+        if(!policy.allowed){setError('Esencial permite imágenes solo en los primeros 500 productos. Puedes guardar este producto sin imagen.');input.value='';return;}
+      }catch{setError('No se pudo verificar el límite de imágenes. Intenta de nuevo.');input.value='';return;}
+    }
     const validFiles = files.filter((file) => {
       const validationError = validateImageFile(file);
       if (validationError) setError(validationError);
@@ -1665,7 +1674,7 @@ export const ProductsV2PosPage = () => {
       );
     }
     setSelectedImageFiles((current) => [...current, ...acceptedFiles]);
-    event.target.value = "";
+    input.value = "";
   };
 
   const removeVariant = (key: string) =>
@@ -1725,7 +1734,7 @@ export const ProductsV2PosPage = () => {
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
-    event.target.value = "";
+    input.value = "";
     if (!file) return;
 
     const validationError = validateImageFile(file);
@@ -2997,6 +3006,7 @@ export const ProductsV2PosPage = () => {
 
                 <label>
                   Fotos del producto
+                  {normalizePlanValue(features.plan ?? productsLimit)==='ESSENTIAL'&&<small className="pos-v2-products__hint">Esencial: imágenes solo en los primeros 500 productos. Los demás pueden venderse sin imagen.</small>}
                   <input
                     type="file"
                     accept="image/jpeg,image/jpg,image/png,image/webp"
