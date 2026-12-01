@@ -12,8 +12,9 @@ export type CrmChannel = { Id:number; Provider:string; External_Account_Id:strin
 export type CrmAgent = { Id:number; Name:string; Instructions:string; Enabled:number|boolean; Model_Name?:string; Order_Settings?:AgentOrderSettings|null };
 export type MetaDiagnostic = { local:{enabled:boolean;webhookSubscribed:boolean;phoneNumberId:string;wabaId:string|null}; meta:{reachable:boolean;reason?:string;wabaName?:string;displayPhoneNumber?:string;verifiedName?:string} };
 export type CrmBillingStatus = {
+  status?:string;
   includedBasic: boolean; canSubscribe: boolean; currentPlan: string | null;
-  subscription: object | null;
+  subscription: {currentPeriodEnd:string|null;cancelAtPeriodEnd:boolean;cancelAt:string|null;status?:string;canCancel?:boolean} | null;
   plans: Array<{code:string; name:string; description:string; amountCents:number; currency:string; interval:string}>;
 };
 type Envelope<T> = { success: boolean; data: T; message?: string };
@@ -39,6 +40,7 @@ export class CrmWebApi {
   }
   billingStatus() { return this.get<CrmBillingStatus>("crm/billing/status"); }
   checkout(plan:string) { return this.send<{url:string}>("POST", "crm/billing/checkout", {plan}); }
+  cancelRenewal() { return this.send<{status:string;cancelAtPeriodEnd:boolean;accessUntil:string|null}>("POST","crm/billing/cancel",{}); }
   billingPortal() { return this.send<{url:string}>("POST", "crm/billing/portal", {}); }
   subscribeInbox(onChange:()=>void,onError:(message:string)=>void):()=>void {
     let closed=false;

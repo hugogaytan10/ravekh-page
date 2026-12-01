@@ -313,6 +313,19 @@ function CrmWorkspace() {
       setBusy(false);
     }
   };
+  const cancelPending=useRef(false);
+  const cancelRenewal=async()=>{
+    if(busy||cancelPending.current||!billing?.subscription?.canCancel)return;
+    const until=billing.subscription.cancelAt||billing.subscription.currentPeriodEnd;
+    if(!window.confirm('¿Cancelar la renovación del CRM? Mantendrás el acceso pagado'+(until?' hasta el '+new Date(until).toLocaleDateString('es-MX'):' hasta terminar el periodo')+'. Tus datos se conservan y lo incluido en otro plan vigente se mantiene.'))return;
+    cancelPending.current=true;setBusy(true);setError('');
+    try{
+      const result=await api.cancelRenewal();
+      setBilling(await api.billingStatus());
+      setSuccess(result.status==='canceled'?'La suscripción ya está cancelada.':'Renovación cancelada.'+(result.accessUntil?' Mantienes el acceso hasta el '+new Date(result.accessUntil).toLocaleDateString('es-MX')+'.':''));
+    }catch(cause){setError(errorText(cause));}
+    finally{cancelPending.current=false;setBusy(false);}
+  };
   const openBilling = async (plan?:string) => {
     setBusy(true); setError("");
     try {
@@ -340,7 +353,10 @@ function CrmWorkspace() {
           <small>{new Intl.NumberFormat("es-MX",{style:"currency",currency:plan.currency}).format(plan.amountCents / 100)} / {plan.interval === "month" ? "mes" : "año"}</small></span>
           {canAdmin && billing.canSubscribe && <button type="button" disabled={busy} onClick={()=>void openBilling(plan.code)}>Contratar</button>}
         </div>)}</div>
-        {canAdmin && billing.subscription && <button type="button" disabled={busy} onClick={()=>void openBilling()}>Administrar suscripción</button>}
+        {billing.subscription&&(billing.subscription.cancelAtPeriodEnd||billing.subscription.cancelAt)&&<p role="status">La renovación está cancelada. Acceso pagado hasta {(billing.subscription.cancelAt||billing.subscription.currentPeriodEnd)?new Date((billing.subscription.cancelAt||billing.subscription.currentPeriodEnd)!).toLocaleDateString('es-MX'):'terminar el periodo'}.</p>}
+        {billing.status==='prepaid'&&<p>Este periodo está prepagado y no se renueva automáticamente. Puedes quitar el CRM al elegir tu siguiente pago.</p>}
+        {canAdmin&&billing.subscription?.canCancel&&<button type="button" disabled={busy} onClick={()=>void cancelRenewal()}>Cancelar renovación del CRM</button>}
+        {canAdmin && billing.subscription && <button type="button" disabled={busy} onClick={()=>void openBilling()}>Administrar datos de facturación</button>}
         {!billing.plans.length && <p>No hay planes CRM disponibles para contratar en este momento.</p>}
       </section>}
       {view === "inbox" && <div className="rvk-crm__chat">
