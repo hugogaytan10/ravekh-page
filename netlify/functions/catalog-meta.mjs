@@ -147,5 +147,11 @@ export default async (request, context) => {
 };
 
 export const config = {
-  path: "/v2/catalogo/:id",
+  path: [
+    "/v2/catalogo/:id",
+    "/catalogo/:id([0-9]+){/}?",
+    "/catalogo/:id([0-9]+)/:branchSlug{/}?",
+    "/catalogo/:id([0-9]+)/categoria/:categoryId{/}?",
+    "/catalogo/:id([0-9]+)/:branchSlug/categoria/:categoryId{/}?",
+  ],
 };
