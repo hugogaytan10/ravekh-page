@@ -1,3 +1,4 @@
+import {isCatalogBusinessId} from "../ui/catalogBranchContext";
 import { ICatalogStorefrontRepository } from "../interface/ICatalogStorefrontRepository";
 import { CatalogOrderPayload, StorefrontBusiness, StorefrontProduct, StorefrontWholesalePrice } from "../model/CatalogStorefrontModels";
 
@@ -439,7 +440,7 @@ export class CatalogStorefrontApi implements ICatalogStorefrontRepository {
 
   private async getPublicSnapshot(businessId: string): Promise<PublicCatalogSnapshot | null> {
     const normalizedBusinessId = String(businessId ?? "").trim();
-    if (!normalizedBusinessId) return null;
+    if (!isCatalogBusinessId(normalizedBusinessId)) return null;
     this.lastBusinessId = normalizedBusinessId;
 
     const key = `${normalizedBusinessId}:${this.branchSlug ?? "main"}`;
@@ -554,6 +555,7 @@ export class CatalogStorefrontApi implements ICatalogStorefrontRepository {
   }
 
   async getBusinessById(businessId: string): Promise<StorefrontBusiness | null> {
+    if (!isCatalogBusinessId(businessId)) return null;
     logCatalogDebug("business:request", { businessId, branchSlug: this.branchSlug });
 
     const [snapshot, legacyResponse] = await Promise.all([
@@ -623,6 +625,7 @@ export class CatalogStorefrontApi implements ICatalogStorefrontRepository {
   }
 
   async getCategoriesByBusiness(businessId: string): Promise<StorefrontCategory[]> {
+    if (!isCatalogBusinessId(businessId)) return [];
     const snapshot = await this.getPublicSnapshot(businessId);
 
     if (snapshot) {
@@ -896,6 +899,7 @@ export class CatalogStorefrontApi implements ICatalogStorefrontRepository {
   }
 
   async getBusinessCheckoutConfig(businessId: string): Promise<StorefrontBusinessCheckoutConfig | null> {
+    if (!isCatalogBusinessId(businessId)) return null;
     const response = await fetch(`${normalizeBase(this.baseUrl)}business/${businessId}`);
     if (!response.ok) return null;
     const data = (await response.json()) as { StripeAccountId?: string | null; ChargesEnabled?: number | string; MoneyTipe?: string | null };

@@ -1,3 +1,4 @@
+import {PosV2HelpPage} from "../features/more/ui/PosV2HelpPage";
 import {LoadingSkeleton} from "../../../core/ui/LoadingSkeleton";
 import {lazy, Suspense} from "react";
 import { PosV2SettingsPage } from "../features/settings/ui/PosV2SettingsPage";
@@ -5,7 +6,7 @@ import { PosV2AccountPage } from "../features/settings/ui/PosV2AccountPage";
 import { PosV2DeleteAccountPage } from "../features/settings/ui/PosV2DeleteAccountPage";
 import { PosV2TicketSettingsPage } from "../features/settings/ui/PosV2TicketSettingsPage";
 import { PosV2CurrencyPage } from "../features/settings/ui/PosV2CurrencyPage";
-import { Route } from "react-router-dom";
+import { Navigate, Route } from "react-router-dom";
 import { PosHealthV2Screen } from "../features/health/ui/PosHealthV2Screen";
 import { PosV2LoginPage } from "../features/auth/ui/PosV2LoginPage";
 import { PosV2PasswordRecoveryPage } from "../features/auth/ui/PosV2PasswordRecoveryPage";
@@ -61,6 +62,8 @@ export const POS_V2_APP_ROUTES = (
     <Route path={POS_V2_PATHS.currency} element={withAuth(<PosV2CurrencyPage />)} />
     <Route path={POS_V2_PATHS.intelligence} element={withAuth(<PosV2IntelligencePage />)} />
     <Route path={POS_V2_PATHS.more} element={withAuth(<PosV2MorePage />)} />
+    <Route path={POS_V2_PATHS.help} element={withAuth(<PosV2HelpPage />)} />
+    <Route path={POS_V2_PATHS.morePreview("support")} element={<Navigate to={POS_V2_PATHS.help} replace />} />
     <Route path={POS_V2_PATHS.morePreview()} element={withAuth(<PosV2ModulePreviewPage />)} />
     <Route path={POS_V2_PATHS.facturaElectronica} element={withAuth(<FacturaElectronicaPage />)} />
     <Route path={POS_V2_PATHS.tableZones} element={withAuth(<PosV2TableZonesPage />)} />

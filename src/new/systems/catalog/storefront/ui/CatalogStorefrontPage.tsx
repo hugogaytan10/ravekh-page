@@ -1,3 +1,4 @@
+import {isCatalogBusinessId} from "./catalogBranchContext";
 import {LoadingSkeleton} from "../../../../core/ui/LoadingSkeleton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -203,8 +204,9 @@ export const CatalogStorefrontPage = () => {
     businessContextRequestRef.current += 1;
 
     const run = async () => {
-      if (!businessId) {
+      if (!isCatalogBusinessId(businessId)) {
         setError("No encontramos el negocio solicitado.");
+        setLoading(false);
         return;
       }
 

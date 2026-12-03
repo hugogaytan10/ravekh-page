@@ -1,3 +1,4 @@
+import {isCatalogBusinessId} from "../systems/catalog/storefront/ui/catalogBranchContext";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { LandingPageRavekhPage } from "../systems/landing-ravekh/pages/LandingRavekhPage";
@@ -21,7 +22,8 @@ import { CrmLandingPage } from "../systems/crm-ravekh";
 import { TermsPage } from "../systems/legal/pages/TermsPage";
 const LegacyCatalogRedirect = () => {
   const { idBusiness } = useParams<{ idBusiness: string }>();
-  return <Navigate to={`/v2/catalogo/${idBusiness ?? ""}`} replace />;
+  if (!isCatalogBusinessId(idBusiness)) return <p role="alert">No encontramos el negocio solicitado.</p>;
+  return <Navigate to={`/v2/catalogo/${idBusiness}`} replace />;
 };
 
 const V2ProductRedirect = () => {
@@ -201,7 +203,7 @@ export const NewAppRoutes = () => {
         <Route path="/v2/catalogo/:Id/:branchSlug/categoria/:categoryId" element={<CatalogStorefrontPage />} />
         <Route path="/catalogo/:Id/:branchSlug/categoria/:categoryId" element={<CatalogStorefrontPage />} />
         <Route path="/v2/catalogo/:Id/categoria/:categoryId" element={<CatalogStorefrontPage />} />
-        <Route path="/catalogo/producto/:productId/:phone" element={<CatalogProductDetailPage />} />
+        <Route path="/catalogo/producto/:productId/:phone?" element={<CatalogProductDetailPage />} />
         <Route path="/catalogo/pedido" element={<CatalogCartPage />} />
         <Route path="/catalogo/pedido-info" element={<CatalogOrderInfoPage />} />
         <Route path="/coupons/*" element={<LoyaltyCustomerRoutes />} />
@@ -211,7 +213,7 @@ export const NewAppRoutes = () => {
 
       {/* Compatibilidad de URLs antiguas sin dependencias a módulos legacy */}
         <Route path="/catalogo/:idBusiness" element={<LegacyCatalogRedirect />} />
-        <Route path="/v2/catalogo/producto/:productId/:phone" element={<V2ProductRedirect />} />
+        <Route path="/v2/catalogo/producto/:productId/:phone?" element={<V2ProductRedirect />} />
         <Route path="/v2/catalogo/pedido" element={<Navigate to="/catalogo/pedido" replace />} />
         <Route path="/v2/catalogo/pedido-info" element={<Navigate to="/catalogo/pedido-info" replace />} />
         <Route path="/categoria/:idCategoria" element={<LegacyCategoryRedirect />} />

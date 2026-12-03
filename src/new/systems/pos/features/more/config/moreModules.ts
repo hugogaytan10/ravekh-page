@@ -46,6 +46,7 @@ export const MORE_MODULE_SECTIONS: MoreModuleSection[] = [
     title: "Servicios",
     subtitle: "Herramientas adicionales.",
     items: [
+      { id: "support", title: "Ayuda", description: "Copia nuestro correo y teléfono para contactar al equipo de Ravekh.", path: POS_V2_PATHS.help, status: "available", actionType: "route" },
       { id: "loyalty", title: "Fidelidad (resumen)", description: "Acceso general del sistema de fidelidad.", path: POS_V2_PATHS.loyalty, status: "preview", actionType: "route" },
     ],
   },

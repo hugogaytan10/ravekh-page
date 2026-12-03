@@ -13,6 +13,7 @@ export const POS_V2_PATHS = {
   finances: "/MainFinances",
   reports: "/dashboard",
   more: "/more",
+  help: "/more/help",
   morePreview: (moduleId = ":moduleId") => `/more/preview/${moduleId}`,
   facturaElectronica: "/more/facturacion-electronica",
   tableZones: "/settings/table-zones",

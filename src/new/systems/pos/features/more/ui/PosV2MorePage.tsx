@@ -1,6 +1,6 @@
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {usePosCrmVisibility} from "../../../shared/hooks/usePosCrmVisibility";
-import { FiShoppingBag, FiMapPin, FiUsers, FiCreditCard, FiUserCheck, FiGift, FiCamera, FiPrinter, FiDollarSign, FiSettings, FiTrendingUp, FiChevronRight } from "react-icons/fi";
+import { FiShoppingBag, FiMapPin, FiUsers, FiCreditCard, FiUserCheck, FiGift, FiCamera, FiPrinter, FiDollarSign, FiSettings, FiTrendingUp, FiHelpCircle, FiChevronRight } from "react-icons/fi";
 import { ModernSystemsFactory } from "../../../../../index";
 import { PosV2Shell } from "../../../shared/ui/PosV2Shell";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -48,7 +48,7 @@ import { PlanUpgradeModal } from "../../../shared/ui/PlanUpgradeModal";
 import { downloadProductsCatalogPdf } from "./productCatalogPdf";
 import "./PosV2MorePage.css";
 
-const MODULE_ICONS: Record<string, typeof FiSettings> = { "online-store": FiShoppingBag, branches: FiMapPin, customers: FiUsers, "pending-payments": FiCreditCard, attendance: FiUserCheck, employees: FiUserCheck, coupons: FiGift, visits: FiCamera, printers: FiPrinter, "cash-closing": FiDollarSign, settings: FiSettings, intelligence: FiTrendingUp };
+const MODULE_ICONS: Record<string, typeof FiSettings> = { "online-store": FiShoppingBag, branches: FiMapPin, customers: FiUsers, "pending-payments": FiCreditCard, attendance: FiUserCheck, employees: FiUserCheck, coupons: FiGift, visits: FiCamera, printers: FiPrinter, "cash-closing": FiDollarSign, settings: FiSettings, intelligence: FiTrendingUp, support: FiHelpCircle };
 const API_BASE_URL = getPosApiBaseUrl();
 const BANNER_COLORS = ["#4338CA", "#0EA5E9", "#059669", "#D946EF", "#F97316"];
 const wrapBannerText = (value: string, lineLength: number, maxLines: number) => {
@@ -220,7 +220,7 @@ export const PosV2MorePage = () => {
     () => isSalesOnlyOperator(sessionSnapshot.token),
     [sessionSnapshot.token],
   );
-  const allowedModuleIdsForSalesOnly = useMemo(() => new Set(["printers", "settings", "cash-closing", "attendance"]), []);
+  const allowedModuleIdsForSalesOnly = useMemo(() => new Set(["printers", "settings", "cash-closing", "attendance", "support"]), []);
 
   const selectedCatalogBranch = useMemo(
     () =>
