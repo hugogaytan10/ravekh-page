@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CatalogAiApi,
@@ -2123,7 +2124,7 @@ export const CatalogAiImportWizard = ({
                   disabled={selectingFiles || uploading}
                   onClick={() => inputRef.current?.click()}
                 >
-                  {selectingFiles ? "Preparando fotos…" : "Seleccionar fotos"}
+                  {selectingFiles ? <LoadingSkeleton variant="inline" label="Preparando fotos…" /> : "Seleccionar fotos"}
                 </button>
                 <input
                   ref={inputRef}
@@ -2658,7 +2659,7 @@ export const CatalogAiImportWizard = ({
                       <div className="catalog-ai-wizard__review-actions">
                         {item.dirty && selectable ? (
                           <button type="button" onClick={() => void saveItem(item.Id)} disabled={item.saving}>
-                            {item.saving ? "Guardando…" : "Guardar cambios"}
+                            {item.saving ? <LoadingSkeleton variant="inline" label="Guardando…" /> : "Guardar cambios"}
                           </button>
                         ) : null}
                         {item.Status === "FAILED_RETRYABLE" || item.Status === "FAILED_PERMANENT" ? (
@@ -2716,7 +2717,7 @@ export const CatalogAiImportWizard = ({
               <footer className="catalog-ai-wizard__actions">
                 <button type="button" className="is-secondary" onClick={() => setStep(3)} disabled={publishing}>Volver a revisar</button>
                 <button type="button" className="is-primary" onClick={() => void publishApproved()} disabled={publishing || selectedIds.size === 0}>
-                  {publishing ? "Guardando productos…" : `Guardar ${selectedIds.size} productos`}
+                  {publishing ? <LoadingSkeleton variant="inline" label="Guardando productos…" /> : `Guardar ${selectedIds.size} productos`}
                 </button>
               </footer>
             </div>
@@ -2865,10 +2866,7 @@ export const CatalogAiImportWizard = ({
           >
             <div className="catalog-ai-wizard__busy-sweep" aria-hidden="true" />
             <div className="catalog-ai-wizard__busy-card">
-              <div className="catalog-ai-wizard__busy-orbit" aria-hidden="true">
-                <span />
-                <strong></strong>
-              </div>
+              <LoadingSkeleton variant="cards" label={busyState.title} />
 
               <span className="catalog-ai-wizard__busy-eyebrow">
                 {busyState.eyebrow}
@@ -2884,11 +2882,7 @@ export const CatalogAiImportWizard = ({
                   <strong>{busyState.progress}%</strong>
                 </div>
               ) : (
-                <div className="catalog-ai-wizard__busy-dots" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
+                null
               )}
 
               <small>{busyState.counter}</small>

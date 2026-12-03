@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { FeatureUnlockModal } from "../../../shared/ui/FeatureUnlockModal";
 import { FetchHttpClient } from "../../../../../core/api/FetchHttpClient";
 import { useEffect, useMemo, useState } from "react";
@@ -1645,7 +1646,7 @@ export const FacturaElectronicaPage = () => {
                   <button type="button" className="factura-electronica__secondary" onClick={addManualConceptLine}>Agregar concepto manual</button>
                 </div>
 
-                {loadingPosProducts ? <p className="factura-electronica__empty">Cargando productos de MainSales...</p> : null}
+                {loadingPosProducts ? <p className="factura-electronica__empty"><LoadingSkeleton variant="cards" label="Cargando productos de MainSales..." /></p> : null}
                 {posProductsError ? <div className="factura-electronica__error">{posProductsError}</div> : null}
                 {!loadingPosProducts && !posProductsError && filteredPosProductOptions.length === 0 ? (
                   <p className="factura-electronica__empty">No encontramos productos o servicios para facturar con esa búsqueda.</p>
@@ -1734,8 +1735,8 @@ export const FacturaElectronicaPage = () => {
               <StepHeader number="F" title="Acciones" description="Crea la solicitud, timbra y descarga archivos de la factura emitida." />
               <div className="factura-electronica__final-actions">
                 <div className="factura-electronica__actions">
-                  <button type="button" onClick={createInvoiceRequest} disabled={loadingAction === "invoiceRequest"}>{loadingAction === "invoiceRequest" ? "Procesando..." : "Crear solicitud de factura"}</button>
-                  <button type="button" onClick={issueInvoice} disabled={loadingAction === "issue" || !invoiceFlow.invoiceRequestId}>{loadingAction === "issue" ? "Procesando..." : "Timbrar factura"}</button>
+                  <button type="button" onClick={createInvoiceRequest} disabled={loadingAction === "invoiceRequest"}>{loadingAction === "invoiceRequest" ? <LoadingSkeleton variant="inline" label="Procesando..." /> : "Crear solicitud de factura"}</button>
+                  <button type="button" onClick={issueInvoice} disabled={loadingAction === "issue" || !invoiceFlow.invoiceRequestId}>{loadingAction === "issue" ? <LoadingSkeleton variant="inline" label="Procesando..." /> : "Timbrar factura"}</button>
                   <button type="button" className="factura-electronica__secondary" onClick={viewInvoice} disabled={loadingAction === "viewInvoice" || !invoiceFlow.issuedInvoiceId}>Consultar factura</button>
                   <button type="button" onClick={() => downloadFile("pdf")} disabled={loadingAction === "files" || !invoiceFlow.issuedInvoiceId}>Descargar PDF</button>
                   <button type="button" onClick={() => downloadFile("xml")} disabled={loadingAction === "files" || !invoiceFlow.issuedInvoiceId}>Descargar XML</button>
@@ -1787,7 +1788,7 @@ export const FacturaElectronicaPage = () => {
                 <label className="factura-electronica__field">Límite por página<input type="number" min="1" max="100" value={invoiceFilters.limit ?? 20} onChange={(event) => updateInvoiceFilter("limit", Number(event.target.value) || 20)} /></label>
               </div>
               <div className="factura-electronica__actions">
-                <button type="button" onClick={() => loadIssuedInvoices()} disabled={isLoadingInvoices || !setup.businessAccountId}>{isLoadingInvoices ? "Cargando..." : "Actualizar facturas"}</button>
+                <button type="button" onClick={() => loadIssuedInvoices()} disabled={isLoadingInvoices || !setup.businessAccountId}>{isLoadingInvoices ? <LoadingSkeleton variant="inline" label="Cargando..." /> : "Actualizar facturas"}</button>
               </div>
               {invoiceListError ? <div className="factura-electronica__error">{invoiceListError}</div> : null}
               {invoiceListMessage ? <div className="factura-electronica__result">{invoiceListMessage}</div> : null}
@@ -1892,7 +1893,7 @@ export const FacturaElectronicaPage = () => {
               <label className="factura-electronica__field">UUID de sustitución<input type="text" value={replacementUuid} onChange={(event) => setReplacementUuid(event.target.value)} /></label>
             ) : null}
             <div className="factura-electronica__modal-actions">
-              <button type="button" onClick={cancelSelectedInvoice} disabled={isCancellingInvoice}>{isCancellingInvoice ? "Cancelando..." : "Confirmar cancelación"}</button>
+              <button type="button" onClick={cancelSelectedInvoice} disabled={isCancellingInvoice}>{isCancellingInvoice ? <LoadingSkeleton variant="inline" label="Cancelando..." /> : "Confirmar cancelación"}</button>
               <button type="button" className="factura-electronica__secondary" onClick={() => setSelectedInvoiceToCancel(null)} disabled={isCancellingInvoice}>Cerrar</button>
             </div>
           </section>
@@ -1906,7 +1907,7 @@ export const FacturaElectronicaPage = () => {
               <h3 id="factura-electronica-cancellations-title">Historial de cancelaciones</h3>
               <p>Factura {getInvoiceDisplayFolio(selectedInvoiceForCancellations)} · UUID {selectedInvoiceForCancellations.uuid ?? "Pendiente"}</p>
             </div>
-            {isLoadingCancellations ? <p className="factura-electronica__empty">Cargando cancelaciones...</p> : null}
+            {isLoadingCancellations ? <p className="factura-electronica__empty"><LoadingSkeleton variant="list" label="Cargando cancelaciones..." /></p> : null}
             {cancellationsError ? <div className="factura-electronica__error">{cancellationsError}</div> : null}
             {!isLoadingCancellations && !cancellationsError && selectedInvoiceCancellations.length === 0 ? <p className="factura-electronica__empty">No hay cancelaciones registradas para esta factura.</p> : null}
             {selectedInvoiceCancellations.length > 0 ? (
@@ -1963,7 +1964,7 @@ const StepHeader = ({ number, title, description }: { number: string; title: str
 const ActionFooter = ({ action, label, loadingAction, onAction, messages, errors }: { action: ActionId; label: string; loadingAction: ActionId | null; onAction: () => void; messages: Partial<Record<ActionId, string>>; errors: Partial<Record<ActionId, string>> }) => (
   <>
     <div className="factura-electronica__actions">
-      <button type="button" onClick={onAction} disabled={loadingAction === action}>{loadingAction === action ? "Procesando..." : label}</button>
+      <button type="button" onClick={onAction} disabled={loadingAction === action}>{loadingAction === action ? <LoadingSkeleton variant="inline" label="Procesando..." /> : label}</button>
     </div>
     {errors[action] ? <div className="factura-electronica__error">{errors[action]}</div> : null}
     {messages[action] ? <div className="factura-electronica__result">{messages[action]}</div> : null}

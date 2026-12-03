@@ -259,3 +259,6 @@
 :root[data-theme="dark"] .catalog-v2-order-info .submit {
   background: #1d4ed8;
 }
+
+.catalog-v2-order-info, .catalog-v2-order-info * { box-sizing: border-box; }
+.catalog-v2-order-info .card-toggle { gap: .75rem; overflow-wrap: anywhere; }

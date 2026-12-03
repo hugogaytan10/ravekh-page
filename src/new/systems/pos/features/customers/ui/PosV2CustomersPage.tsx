@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { posMoneyFormatter } from "../../../shared/config/posCurrency";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ModernSystemsFactory } from "../../../../../index";
@@ -256,7 +257,7 @@ export const PosV2CustomersPage = () => {
             {toast}
           </p>
         ) : null}
-        {loading ? <p>Cargando clientes...</p> : null}
+        {loading ? <p><LoadingSkeleton variant="list" label="Cargando clientes..." /></p> : null}
 
         {!loading ? (
           <ul>
@@ -371,7 +372,7 @@ export const PosV2CustomersPage = () => {
                   Cancelar
                 </button>
                 <button type="submit" className="is-primary" disabled={saving}>
-                  {saving ? "Guardando..." : "Guardar"}
+                  {saving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : "Guardar"}
                 </button>
               </div>
             </form>
@@ -424,7 +425,7 @@ export const PosV2CustomersPage = () => {
                 Total: {posMoneyFormatter.format(salesTotal)} • {salesRows.length} venta(s)
               </p>
               {salesLoading ? (
-                <p>Cargando ventas...</p>
+                <p><LoadingSkeleton variant="list" label="Cargando ventas..." /></p>
               ) : (
                 <ul className="pos-v2-customers__sales-list">
                   {salesRows.map((row) => (

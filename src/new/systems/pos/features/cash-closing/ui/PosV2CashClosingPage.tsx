@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { readPosCurrency, resolvePosCurrency } from "../../../shared/config/posCurrency";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { cashClosingCsv } from "../model/CashClosing";
@@ -199,7 +200,7 @@ export const PosV2CashClosingPage = () => {
               <p className="pos-v2-cash-closing__hint">
                 Total para el corte actual: <strong>{moneyFormatter.format(currentTotal)}</strong>
               </p>
-              <button type="submit" disabled={saving || loading || checkingPlanAccess || !hasSalesToClose}>{saving ? "Guardando..." : checkingPlanAccess ? "Validando plan..." : "Confirmar corte"}</button>
+              <button type="submit" disabled={saving || loading || checkingPlanAccess || !hasSalesToClose}>{saving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : checkingPlanAccess ? <LoadingSkeleton variant="inline" label="Validando plan..." /> : "Confirmar corte"}</button>
             </form>
           </section>
         )}
@@ -207,7 +208,7 @@ export const PosV2CashClosingPage = () => {
         <section className="pos-v2-cash-closing__grid">
           <article className="pos-v2-cash-closing__card">
             <h3>Total actual para cierre</h3>
-            {loading ? <p>Cargando resumen...</p> : null}
+            {loading ? <p><LoadingSkeleton variant="chart" label="Cargando resumen..." /></p> : null}
             {!loading ? (
               <div className="pos-v2-cash-closing__current">
                 {canManageClosings && <p><strong>Empleado:</strong> {employees.find(employee => String(employee.id) === selectedEmployeeId)?.fullName ?? "Sin seleccionar"}</p>}

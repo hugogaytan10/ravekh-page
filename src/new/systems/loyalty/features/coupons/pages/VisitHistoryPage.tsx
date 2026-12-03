@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCouponsTheme } from "../interface/useCouponsTheme";
@@ -227,7 +228,7 @@ const VisitHistoryPage: React.FC = () => {
               className="rounded-2xl px-5 py-4 shadow-[0_14px_28px_rgba(0,0,0,0.2)] border text-center"
               style={{ backgroundColor: theme.surface, color: theme.textPrimary, borderColor: theme.border }}
             >
-              <p className="text-sm font-semibold">Cargando historial...</p>
+              <p className="text-sm font-semibold"><LoadingSkeleton variant="list" label="Cargando historial..." /></p>
             </section>
           ) : null}
 

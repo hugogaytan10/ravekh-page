@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../../core/ui/LoadingSkeleton";
 import {authenticatedFetch as fetch} from '../../../../../../core/api/sessionFetch';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -715,7 +716,7 @@ export const PosV2TableZonesPage = () => {
               </label>
               <div className="pos-v2-table-zones__modal-actions">
                 <button type="button" className="is-secondary-chip" onClick={() => setIsZoneModalOpen(false)}>Cancelar</button>
-                <button type="submit" disabled={saving || checkingPlanAccess || !hasSession}>{saving ? "Guardando..." : checkingPlanAccess ? "Validando plan..." : "Guardar zona"}</button>
+                <button type="submit" disabled={saving || checkingPlanAccess || !hasSession}>{saving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : checkingPlanAccess ? <LoadingSkeleton variant="inline" label="Validando plan..." /> : "Guardar zona"}</button>
               </div>
             </form>
           </section>
@@ -736,7 +737,7 @@ export const PosV2TableZonesPage = () => {
               </label>
               <div className="pos-v2-table-zones__modal-actions">
                 <button type="button" className="is-secondary-chip" onClick={() => setIsQuickModalOpen(false)}>Cancelar</button>
-                <button type="submit" disabled={saving || checkingPlanAccess || !hasSession}>{saving ? "Creando..." : checkingPlanAccess ? "Validando plan..." : "Crear zona con mesas"}</button>
+                <button type="submit" disabled={saving || checkingPlanAccess || !hasSession}>{saving ? "Creando..." : checkingPlanAccess ? <LoadingSkeleton variant="inline" label="Validando plan..." /> : "Crear zona con mesas"}</button>
               </div>
             </form>
           </section>
@@ -764,7 +765,7 @@ export const PosV2TableZonesPage = () => {
               </label>
               <div className="pos-v2-table-zones__modal-actions">
                 <button type="button" className="is-secondary-chip" onClick={() => setIsTableModalOpen(false)}>Cancelar</button>
-                <button type="submit" disabled={saving || checkingPlanAccess || !hasSession}>{saving ? "Guardando..." : checkingPlanAccess ? "Validando plan..." : "Guardar mesa"}</button>
+                <button type="submit" disabled={saving || checkingPlanAccess || !hasSession}>{saving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : checkingPlanAccess ? <LoadingSkeleton variant="inline" label="Validando plan..." /> : "Guardar mesa"}</button>
               </div>
             </form>
           </section>
@@ -780,7 +781,7 @@ export const PosV2TableZonesPage = () => {
               <div className="pos-v2-table-zones__modal-actions">
                 <button type="button" className="is-secondary-chip" onClick={() => setDeleteTarget(null)}>Cancelar</button>
                 <button type="button" className="is-danger" onClick={handleConfirmDelete} disabled={saving || checkingPlanAccess}>
-                  {saving ? "Eliminando..." : checkingPlanAccess ? "Validando plan..." : "Sí, eliminar"}
+                  {saving ? <LoadingSkeleton variant="inline" label="Eliminando..." /> : checkingPlanAccess ? <LoadingSkeleton variant="inline" label="Validando plan..." /> : "Sí, eliminar"}
                 </button>
               </div>
             </article>

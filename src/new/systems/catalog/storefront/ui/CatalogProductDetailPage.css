@@ -17,3 +17,15 @@
 :root[data-theme="dark"] .catalog-product-wholesale__eyebrow{color:#c4b5fd}
 :root[data-theme="dark"] .catalog-product-wholesale__count,:root[data-theme="dark"] .catalog-product-wholesale tr.is-current td{background:#302345;color:#e1d3fb}
 @media(max-width:360px){.catalog-product-wholesale{padding:14px}.catalog-product-wholesale th,.catalog-product-wholesale td{padding:10px}}
+
+.catalog-v2-product { width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.catalog-v2-product section, .catalog-v2-product article, .catalog-v2-product article > div, .catalog-v2-product article header { min-width: 0; }
+.catalog-v2-product h1, .catalog-v2-product p, .catalog-v2-product strong, .catalog-v2-product button { overflow-wrap: anywhere; }
+.catalog-v2-product article button { max-width: 100%; min-width: 0; white-space: normal; }
+.catalog-v2-product img { max-width: 100%; }
+.catalog-product-wholesale header { flex-wrap: wrap; }
+.catalog-product-wholesale__table { max-width: 100%; overflow-x: auto; }
+.catalog-product-wholesale td, .catalog-product-wholesale th { overflow-wrap: anywhere; }
+@media (max-width: 360px) {
+ .catalog-product-wholesale td:last-child, .catalog-product-wholesale th:last-child { white-space: normal; }
+}

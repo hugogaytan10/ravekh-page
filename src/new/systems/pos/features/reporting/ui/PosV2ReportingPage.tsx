@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {mexicoReportDate, useDayOnlyReports} from "../../../shared/hooks/useDayOnlyReports";
 import { loadReportTicket, renderReportTicket } from "./reportTicket";
 import { readTicketCustomization } from "../../../shared/config/posTicket";
@@ -934,7 +935,7 @@ export const PosV2ReportingPage = () => {
             {isAdmin ? (
               <label className="pos-v2-reporting__branch-filter">
                 Sucursal
-                <select
+                {branchesLoading ? <LoadingSkeleton variant="inline" label="Cargando opciones" /> : null}<select
                   value={reportBranchId}
                   onChange={(event) => {
                     setReportBranchId(Number(event.target.value));

@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../core/ui/LoadingSkeleton";
 import {useNavigate} from 'react-router-dom';
 import {POS_V2_PATHS} from '../../routing/PosV2Paths';
 import {clearPosSessionSnapshot} from '../config/posSession';
@@ -681,11 +682,11 @@ export const FeatureUnlockModal = ({
           <span className="pos-feature-unlock__badge">Pago seguro</span>
           <h3>Checkout Stripe · {selectedSelection?.label ?? initialPlan?.label ?? "plan seleccionado"}</h3>
           <p>Completa el pago de ${selectedSelection?.amount ?? initialPlan?.amount ?? 0} MXN para activar {selectedSelection?.label ?? initialPlan?.label ?? "tu plan"}.</p>
-          {isPreparingCheckout ? <p>Preparando checkout de Stripe...</p> : null}
+          {isPreparingCheckout ? <LoadingSkeleton variant="form" label="Preparando el pago seguro" /> : null}
           <form className="pos-feature-unlock__payment" onSubmit={confirmStripePayment} autoComplete="off">
             <div ref={paymentElementRef} className="pos-feature-unlock__payment-element" />
             {error ? <p className="pos-feature-unlock__error">{error}</p> : null}
-            <button type="submit" disabled={loading || !stripe || !elements || isPreparingCheckout}>{loading ? "Confirmando..." : "Pagar y activar"}</button>
+            <button type="submit" disabled={loading || !stripe || !elements || isPreparingCheckout}>{loading ? <LoadingSkeleton variant="inline" label="Confirmando pago" /> : "Pagar y activar"}</button>
           </form>
         </>
       );
@@ -725,7 +726,7 @@ return null;
     <section className="pos-feature-unlock" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <article className={`pos-feature-unlock__card${step === 'review' ? ' pos-feature-unlock__card--review' : ''}${step === 'plans' && !catalogAiPacks && !cfdiPacks ? ' pos-feature-unlock__card--plans' : ''}`} onClick={(event) => event.stopPropagation()}>
         <button type="button" className="pos-feature-unlock__close" aria-label="Cerrar planes" onClick={onClose}>×</button>
-        {renderBody()}
+        {loading && step !== "payment" ? <LoadingSkeleton variant="list" label="Consultando opciones y precios" /> : null}{renderBody()}
       </article>
     </section>
   );

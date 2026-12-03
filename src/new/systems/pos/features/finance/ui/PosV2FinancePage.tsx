@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {mexicoReportDate, useDayOnlyReports} from "../../../shared/hooks/useDayOnlyReports";
 import { posMoneyFormatter as moneyFormatter } from "../../../shared/config/posCurrency";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -521,7 +522,7 @@ export const PosV2FinancePage = () => {
         <input type="text" inputMode="decimal" value={amount} onChange={(event) => setAmount(sanitizeMoneyInput(event.target.value))} placeholder="0.00" />
       </label>
 
-      <button type="submit" disabled={saving || loading || !hasSession}>{saving ? "Guardando..." : `Guardar ${formMode === "income" ? "ingreso" : "egreso"}`}</button>
+      <button type="submit" disabled={saving || loading || !hasSession}>{saving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : `Guardar ${formMode === "income" ? "ingreso" : "egreso"}`}</button>
     </form>
   );
 
@@ -550,7 +551,7 @@ export const PosV2FinancePage = () => {
             {isAdmin ? (
               <label className="pos-v2-finance__branch-filter">
                 Sucursal
-                <select
+                {branchesLoading ? <LoadingSkeleton variant="inline" label="Cargando opciones" /> : null}<select
                   value={financeBranchId}
                   onChange={(event) => setFinanceBranchId(Number(event.target.value))}
                   disabled={branchesLoading || financeBranches.length === 0}
@@ -577,7 +578,7 @@ export const PosV2FinancePage = () => {
             </label>}
 
             <button type="button" className="pos-v2-finance__refresh" onClick={() => refreshData()} disabled={loading}>
-              {loading ? "Actualizando…" : "Actualizar"}
+              {loading ? <LoadingSkeleton variant="inline" label="Actualizando…" /> : "Actualizar"}
             </button>
 
             <button

@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {usePosCrmVisibility} from "../../../shared/hooks/usePosCrmVisibility";
 import { FiShoppingBag, FiMapPin, FiUsers, FiCreditCard, FiUserCheck, FiGift, FiCamera, FiPrinter, FiDollarSign, FiSettings, FiTrendingUp, FiChevronRight } from "react-icons/fi";
 import { ModernSystemsFactory } from "../../../../../index";
@@ -697,7 +698,7 @@ export const PosV2MorePage = () => {
             <strong>Sucursal operativa</strong>
             <span>Sucursal seleccionada para trabajar.</span>
           </div>
-          <select
+          {catalogBranchesLoading ? <LoadingSkeleton variant="inline" label="Cargando opciones" /> : null}<select
             value={activeBranchId || ""}
             onChange={(event) => changeActiveBranch(Number(event.target.value))}
             disabled={catalogBranchesLoading || catalogBranches.length === 0}
@@ -814,7 +815,7 @@ export const PosV2MorePage = () => {
                 <div key={`${section.title}-${item.id}`} className="pos-v2-more__module-row">
                   <button type="button" className="pos-v2-more__module-link"
                     onClick={() => void openModule(item)} disabled={betaLoadingId === item.id}>
-                    <span className="pos-v2-more__module-icon" aria-hidden="true">{(() => { const Icon = MODULE_ICONS[item.id] || FiSettings; return <Icon size={24} />; })()}</span><span>{betaLoadingId === item.id ? "Cargando…" : item.title}</span>
+                    <span className="pos-v2-more__module-icon" aria-hidden="true">{(() => { const Icon = MODULE_ICONS[item.id] || FiSettings; return <Icon size={24} />; })()}</span><span>{betaLoadingId === item.id ? <LoadingSkeleton variant="inline" label="Cargando…" /> : item.title}</span>
                     <FiChevronRight className="pos-v2-more__module-chevron" aria-hidden="true" />
                   </button>
                 </div>
@@ -848,9 +849,7 @@ export const PosV2MorePage = () => {
             </div>
 
             {catalogBranchesLoading ? (
-              <div className="pos-v2-more__catalog-status">
-                Cargando sucursales…
-              </div>
+              <div className="pos-v2-more__catalog-status"><LoadingSkeleton variant="list" label="Cargando sucursales…" /></div>
             ) : null}
 
             {catalogBranchesError ? (
@@ -1077,7 +1076,7 @@ export const PosV2MorePage = () => {
               {checkingPlanAccess
                 ? "Revisando tu plan..."
                 : pdfLoading
-                  ? "Preparando PDF..."
+                  ? <LoadingSkeleton variant="inline" label="Preparando PDF..." />
                   : "Descargar PDF"}
             </button>
           </div>

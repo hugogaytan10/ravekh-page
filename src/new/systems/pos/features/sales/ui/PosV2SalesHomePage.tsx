@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {authenticatedFetch as fetch} from '../../../../../core/api/sessionFetch';
 import { shareSaleTicket, type CompletedSale, type CompletedSaleLine } from "./saleTicket";
 import {isVariantAvailableForSale} from "../model/variantAvailability";
@@ -2361,7 +2362,7 @@ export const PosV2SalesHomePage = () => {
           </div>
 
           {loadingProducts ? (
-            <p className="pos-v2-sales-home__empty">Cargando productos…</p>
+            <p className="pos-v2-sales-home__empty"><LoadingSkeleton variant="cards" label="Cargando productos…" /></p>
           ) : null}
 
           {productsError ? (

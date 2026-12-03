@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {ensurePosSession} from '../../../../../core/api/sessionFetch';
 import { usePosTheme } from "../../../shared/ui/usePosTheme";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -515,7 +516,7 @@ await finishAuthenticatedFlow(session, "signup");
                 className="pos-v2-btn"
                 disabled={submitting}
               >
-                {submitting ? "Registrando negocio..." : "Finalizar Registro"}
+                {submitting ? <LoadingSkeleton variant="inline" label="Registrando negocio..." /> : "Finalizar Registro"}
               </button>
               <button
                 type="button"

@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {useCallback, useEffect, useState} from 'react';
 import {FiChevronDown, FiChevronRight, FiChevronUp} from 'react-icons/fi';
 import {PosBranchApi, type BranchCopyOptions as CopyOptions, type BranchCopyInventoryRow} from '../../../shared/api/PosBranchApi';
@@ -45,7 +46,7 @@ export const BranchCopyOptions = ({api, sourceId, sourceName, token, disabled, v
       }}/>{label}
     </label>)}{value.tables && <p>Las mesas nuevas empiezan libres.</p>}{value.products && !value.categories && <p>Los productos se copiarán sin categoría.</p>}</div>}
     {error ? <p role="alert" className="pos-branches__error">{error} <button type="button" onClick={retryPreview}>Reintentar</button></p>
-      : loadedSource !== sourceId ? <p role="status">Cargando productos…</p> : <p>La tienda de origen no cambia.</p>}
+      : loadedSource !== sourceId ? <p role="status"><LoadingSkeleton variant="cards" label="Cargando productos…" /></p> : <p>La tienda de origen no cambia.</p>}
     {open && <BranchCopyWizard rows={rows} sourceName={sourceName} value={value} configured={configured} uniformStock={uniformStock} onClose={() => setOpen(false)} onConfirm={(options, uniform) => {onChange(options); setUniformStock(uniform); setConfigured(true); setOpen(false);}}/>}
   </fieldset>;
 };

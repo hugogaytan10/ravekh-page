@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FetchHttpClient } from "../../../../../core/api/FetchHttpClient";
@@ -30,7 +31,7 @@ export const PosV2DeleteAccountPage = () => {
     <h2>Esta acción no se puede deshacer</h2>
     <p>{admin ? "Se eliminarán tu cuenta, el negocio, sus productos y datos asociados." : "Se eliminará tu cuenta. Si formas parte del historial del negocio, el servidor puede impedir su eliminación."}</p>
     <label className="pos-settings__field">Escribe ELIMINAR para confirmar<input value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" disabled={saving} /></label>
-    <div className="pos-settings__actions"><button type="submit" disabled={saving || !canDeleteOwnAccount(session.employeeId, confirmation)}>{saving ? "Eliminando…" : "Eliminar mi cuenta definitivamente"}</button><button type="button" disabled={saving} onClick={() => navigate(POS_V2_PATHS.account)}>Cancelar</button></div>
+    <div className="pos-settings__actions"><button type="submit" disabled={saving || !canDeleteOwnAccount(session.employeeId, confirmation)}>{saving ? <LoadingSkeleton variant="inline" label="Eliminando…" /> : "Eliminar mi cuenta definitivamente"}</button><button type="button" disabled={saving} onClick={() => navigate(POS_V2_PATHS.account)}>Cancelar</button></div>
     {error ? <p role="alert">{error}</p> : null}
   </form></section></PosV2Shell>;
 };

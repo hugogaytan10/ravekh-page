@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {authenticatedFetch as fetch} from '../../../../../core/api/sessionFetch';
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
@@ -163,7 +164,7 @@ export const PosV2CatalogPage = () => {
             <p>Activa o desactiva los campos que se mostrarán al cliente en el formulario de pedido.</p>
           </header>
           <form className="pos-v2-catalog__shipping-form" onSubmit={handleSaveShippingOptions}>
-            {shippingLoading ? <p>Cargando configuración...</p> : null}
+            {shippingLoading ? <p><LoadingSkeleton variant="form" label="Cargando configuración..." /></p> : null}
             <div className="pos-v2-catalog__shipping-grid">
               {SHIPPING_OPTION_FIELDS.map((field) => (
                 <label key={field.key} className="pos-v2-catalog__switch-card">
@@ -181,7 +182,7 @@ export const PosV2CatalogPage = () => {
               ))}
             </div>
             <button type="submit" disabled={shippingSaving || shippingLoading}>
-              {shippingSaving ? "Guardando..." : "Guardar configuración"}
+              {shippingSaving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : "Guardar configuración"}
             </button>
           </form>
         </article>

@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../core/ui/LoadingSkeleton";
 import { FiChevronDown, FiChevronRight } from "react-icons/fi";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -453,7 +454,7 @@ export const CatalogOrderInfoPage = () => {
       <section className="catalog-v2-order-info__content">
         <h2>Información del pedido</h2>
         {generalError ? <p className="catalog-v2-order-info__error">{generalError}</p> : null}
-        {checkoutOptionsLoading ? <p>Preparando las opciones del pedido…</p> : null}
+        {checkoutOptionsLoading ? <p><LoadingSkeleton variant="form" label="Preparando las opciones del pedido…" /></p> : null}
 
         {!checkoutOptionsLoading && checkoutOptions.ContactInformation ? (
           <article className="card open">
@@ -571,7 +572,7 @@ export const CatalogOrderInfoPage = () => {
         ) : null}
 
         <button type="button" className="submit" onClick={handleSubmit} disabled={submitting || checkoutOptionsLoading}>
-          {submitting ? "Procesando..." : "Preparar pedido"}
+          {submitting ? <LoadingSkeleton variant="inline" label="Procesando..." /> : "Preparar pedido"}
         </button>
       </section>
       <CatalogSocialFooter businessId={businessId} />

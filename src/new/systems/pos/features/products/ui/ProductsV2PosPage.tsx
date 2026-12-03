@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { posMoneyFormatter } from "../../../shared/config/posCurrency";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -2708,7 +2709,7 @@ export const ProductsV2PosPage = () => {
                             disabled={archivingId === product.id}
                           >
                             {archivingId === product.id
-                              ? "Eliminando..."
+                              ? <LoadingSkeleton variant="inline" label="Eliminando..." />
                               : "Eliminar"}
                           </button>
                         ) : (
@@ -2719,7 +2720,7 @@ export const ProductsV2PosPage = () => {
                             disabled={actionLoadingId === product.id}
                           >
                             {actionLoadingId === product.id
-                              ? "Procesando..."
+                              ? <LoadingSkeleton variant="inline" label="Procesando..." />
                               : "Restaurar"}
                           </button>
                         )}
@@ -3148,7 +3149,7 @@ export const ProductsV2PosPage = () => {
                         )}
                         <label className="pos-v2-products__variant-image-action">
                           {variant.imageUploading
-                            ? "Subiendo..."
+                            ? <LoadingSkeleton variant="inline" label="Subiendo..." />
                             : variant.Image
                               ? "Cambiar imagen"
                               : "Agregar imagen"}
@@ -3522,9 +3523,9 @@ export const ProductsV2PosPage = () => {
                     }
                   >
                     {saving
-                      ? "Guardando..."
+                      ? <LoadingSkeleton variant="inline" label="Guardando..." />
                       : variants.some((variant) => variant.imageUploading)
-                        ? "Subiendo imagen..."
+                        ? <LoadingSkeleton variant="inline" label="Subiendo imagen..." />
                         : editingId
                           ? "Guardar cambios"
                           : "Guardar producto"}

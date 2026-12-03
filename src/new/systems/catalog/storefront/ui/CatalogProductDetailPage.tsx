@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../core/ui/LoadingSkeleton";
 import "./CatalogProductDetailPage.css";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -310,13 +311,13 @@ export const CatalogProductDetailPage = () => {
 
   if (loading)
     return (
-      <main className="mx-auto grid max-w-5xl gap-4 p-4">
-        <p className="text-[var(--text-secondary)]">Cargando producto...</p>
+      <main className="catalog-v2-product mx-auto grid max-w-5xl gap-4 p-4">
+        <p className="text-[var(--text-secondary)]"><LoadingSkeleton variant="detail" label="Cargando producto..." /></p>
       </main>
     );
   if (!product)
     return (
-      <main className="mx-auto grid max-w-5xl gap-4 p-4">
+      <main className="catalog-v2-product mx-auto grid max-w-5xl gap-4 p-4">
         <p className="text-[var(--text-secondary)]">
           No encontramos este producto.
         </p>
@@ -373,7 +374,7 @@ export const CatalogProductDetailPage = () => {
   const hasWholesaleOffer = selectedWholesaleTiers.length > 0;
   const isWholesaleActive = Boolean(activeWholesaleTier);
   return (
-    <main className="mx-auto grid max-w-5xl gap-4 p-4">
+    <main className="catalog-v2-product mx-auto grid max-w-5xl gap-4 p-4">
       <button
         type="button"
         className="w-fit rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-semibold text-[var(--text-primary)]"
@@ -389,7 +390,7 @@ export const CatalogProductDetailPage = () => {
         ← Volver al catálogo
       </button>
 
-      <section className="grid gap-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 md:grid-cols-[minmax(280px,420px)_1fr]">
+      <section className="grid gap-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         {currentImage ? (
           <div className="grid gap-2">
             <div className="relative">

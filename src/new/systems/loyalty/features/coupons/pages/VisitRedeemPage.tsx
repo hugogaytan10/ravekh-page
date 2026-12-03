@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useCouponsTheme } from "../interface/useCouponsTheme";
@@ -171,7 +172,7 @@ const VisitRedeemPage: React.FC = () => {
               </div>
               <p className="mt-4 text-xl font-extrabold">
                 {status === "loading"
-                  ? "Registrando visita..."
+                  ? <LoadingSkeleton variant="inline" label="Registrando visita..." />
                   : status === "success"
                   ? "Visita registrada"
                   : status === "error"

@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {FeatureUnlockModal} from '../../../shared/ui/FeatureUnlockModal';
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ModernSystemsFactory } from "../../../../../index";
@@ -203,7 +204,7 @@ export const PosV2EmployeesPage = () => {
 
         {error ? <p className="pos-v2-employees__error">{error}</p> : null}
         {toast ? <p className="pos-v2-employees__toast" role="status">{toast}</p> : null}
-        {loading ? <p>Cargando empleados...</p> : null}
+        {loading ? <p><LoadingSkeleton variant="list" label="Cargando empleados..." /></p> : null}
 
         {!loading ? (
           <ul>
@@ -254,7 +255,7 @@ export const PosV2EmployeesPage = () => {
 
               <div className="pos-v2-employees__actions">
                 <button type="button" onClick={() => { setOpenForm(false); resetForm(); }}>Cancelar</button>
-                <button type="submit" className="is-primary" disabled={saving}>{saving ? "Guardando..." : "Guardar"}</button>
+                <button type="submit" className="is-primary" disabled={saving}>{saving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : "Guardar"}</button>
               </div>
             </form>
           </section>
@@ -269,7 +270,7 @@ export const PosV2EmployeesPage = () => {
               {error ? <p role="alert">{error}</p> : null}
               <div className="pos-v2-employees__actions">
                 <button type="button" disabled={saving} onClick={() => setDeleteCandidate(null)}>Cancelar</button>
-                <button type="button" className="is-danger" disabled={saving} onClick={() => removeEmployee(deleteCandidate.id)}>{saving ? "Eliminando..." : "Eliminar"}</button>
+                <button type="button" className="is-danger" disabled={saving} onClick={() => removeEmployee(deleteCandidate.id)}>{saving ? <LoadingSkeleton variant="inline" label="Eliminando..." /> : "Eliminar"}</button>
               </div>
             </article>
           </section>

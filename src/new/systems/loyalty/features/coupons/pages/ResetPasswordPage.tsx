@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import cuponsito from "../assets/cuponsito.png";
@@ -271,7 +272,7 @@ const RecoverPasswordPage: React.FC = () => {
           }}
           disabled={isSubmitting}
         >
-          {isSubmitting ? "Guardando..." : "Guardar contraseña"}
+          {isSubmitting ? <LoadingSkeleton variant="inline" label="Guardando..." /> : "Guardar contraseña"}
         </button>
 
         <p className="mt-6 text-sm font-semibold" style={{ color: theme.textMuted }}>

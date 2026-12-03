@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../core/ui/LoadingSkeleton";
 import {lazy, Suspense} from "react";
 import { PosV2SettingsPage } from "../features/settings/ui/PosV2SettingsPage";
 import { PosV2AccountPage } from "../features/settings/ui/PosV2AccountPage";
@@ -40,7 +41,7 @@ const PosV2CrmPage = lazy(() => import("../features/crm/ui/PosV2CrmPage").then(m
 
 const withAuth = (element: JSX.Element) => (
   <PosV2RequireAuth>
-    <Suspense fallback={<div className="pos-v2-route-loading" aria-hidden="true" />}>{element}</Suspense>
+    <Suspense fallback={<LoadingSkeleton variant="cards" label="Cargando pantalla" />}>{element}</Suspense>
   </PosV2RequireAuth>
 );
 
