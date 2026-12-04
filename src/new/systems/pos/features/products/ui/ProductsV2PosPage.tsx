@@ -1,3 +1,4 @@
+import {isPastExpirationDate} from "../model/productExpiration";
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { posMoneyFormatter } from "../../../shared/config/posCurrency";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1326,6 +1327,11 @@ export const ProductsV2PosPage = () => {
       }
     }
     setVariantWholesaleFormErrors({});
+
+    if (
+      variants.some(variant => isPastExpirationDate(variant.expDate)) &&
+      !window.confirm("El producto tiene variantes con una fecha de caducidad que ya pasó. ¿Deseas guardarlo de todos modos?")
+    ) return;
 
     const normalizedWholesalePrices =
       productWholesaleValidation.wholesalePrices;
