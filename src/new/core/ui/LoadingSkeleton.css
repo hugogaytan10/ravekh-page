@@ -33,3 +33,5 @@
 :root[data-theme="dark"] .rvk-skeleton { --skeleton-fill: rgba(215, 206, 227, .18); }
 :root[data-theme="dark"] .rvk-skeleton--inline { --skeleton-fill: currentColor; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rvk-skeleton { --skeleton-fill: rgba(215, 206, 227, .18); } :root:not([data-theme="light"]) .rvk-skeleton--inline { --skeleton-fill: currentColor; } }
+
+.rvk-loading-progress { display: inline-flex; align-items: center; max-width: 100%; color: inherit; white-space: normal; overflow-wrap: anywhere; }

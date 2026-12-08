@@ -6,11 +6,11 @@ type Props = {
 };
 
 export function LoadingSkeleton({variant = "list", label = "Cargando contenido"}: Props) {
+  if (variant === "inline") return <span className="rvk-loading-progress" role="status" aria-busy="true">{label}</span>;
   const line = (width: string, key?: number) => <span key={key} className="rvk-skeleton__line" style={{width}} />;
   return <span className={"rvk-skeleton rvk-skeleton--" + variant} role="status" aria-busy="true" aria-label={label}>
     <span className="rvk-skeleton__shapes" aria-hidden="true">
-      {variant === "inline" ? line("100%") :
-        variant === "chart" ? <>{line("48%")}<span className="rvk-skeleton__chart">{[42, 76, 58, 95, 67, 84].map((height, i) => <span key={i} style={{height}} />)}</span></> :
+      {variant === "chart" ? <>{line("48%")}<span className="rvk-skeleton__chart">{[42, 76, 58, 95, 67, 84].map((height, i) => <span key={i} style={{height}} />)}</span></> :
         variant === "cards" ? <span className="rvk-skeleton__grid">{[0, 1, 2, 3].map(i => <span key={i} className="rvk-skeleton__card"><span className="rvk-skeleton__image" />{line("85%")}{line("55%")}</span>)}</span> :
         variant === "detail" ? <span className="rvk-skeleton__detail"><span className="rvk-skeleton__image" /><span className="rvk-skeleton__fields">{line("76%")}{line("48%")}<span className="rvk-skeleton__input" />{line("88%")}<span className="rvk-skeleton__input" /></span></span> :
         variant === "form" ? <>{line("60%")}{[0, 1, 2].map(i => <span key={i} className="rvk-skeleton__fields">{line("36%")}<span className="rvk-skeleton__input" /></span>)}</> :

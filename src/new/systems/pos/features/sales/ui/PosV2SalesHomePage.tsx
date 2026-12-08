@@ -361,6 +361,8 @@ export const PosV2SalesHomePage = () => {
   useEffect(()=>onPosBranchUpdated(branch=>{
     setTableBranchId(branch.id);setTableZones([]);setTables([]);setTablesByZone({});
     setSelectedTableZoneId('');setSelectedTableId('');
+    productSelectionContextRef.current += 1;
+    setVariantSelection(null);setVariantModalError(null);setExtrasCache({});
   }),[]);
   const [completedSale, setCompletedSale] = useState<CompletedSale | null>(
     null,
@@ -418,6 +420,7 @@ export const PosV2SalesHomePage = () => {
   const [variantModalError, setVariantModalError] = useState<string | null>(
     null,
   );
+  const productSelectionContextRef = useRef(0);
   const activeTableDraftRef = useRef("");
   const loadingTableDraftRef = useRef(false);
   const skippingDraftSyncRef = useRef(false);
@@ -1376,7 +1379,7 @@ export const PosV2SalesHomePage = () => {
 
     const { token } = getCurrentSession();
     if (!token) {
-      return null;
+      throw new Error("Inicia sesión nuevamente para consultar las opciones del producto.");
     }
 
     try {
@@ -1391,7 +1394,7 @@ export const PosV2SalesHomePage = () => {
         throw new Error("No se pudieron cargar extras.");
       }
 
-      const data = (await response.json().catch(() => null)) as {
+      const data = (await response.json()) as {
         COLOR?: unknown;
         TALLA?: unknown;
       } | null;
@@ -1429,8 +1432,7 @@ export const PosV2SalesHomePage = () => {
       setExtrasCache((current) => ({ ...current, [productId]: sanitized }));
       return sanitized;
     } catch {
-      setExtrasCache((current) => ({ ...current, [productId]: null }));
-      return null;
+      throw new Error("No se pudieron cargar las tallas del producto. Inténtalo nuevamente.");
     }
   };
 
@@ -1439,7 +1441,7 @@ export const PosV2SalesHomePage = () => {
   ): Promise<SaleVariantVm[]> => {
     const { token } = getCurrentSession();
     if (!token) {
-      return product.variants;
+      throw new Error("Inicia sesión nuevamente para consultar las opciones del producto.");
     }
 
     try {
@@ -1454,7 +1456,7 @@ export const PosV2SalesHomePage = () => {
         throw new Error("No se pudieron cargar variantes.");
       }
 
-      const payload = (await response.json().catch(() => [])) as
+      const payload = (await response.json()) as
         | VariantApiResponse[]
         | { data?: VariantApiResponse[] }
         | null;
@@ -1486,7 +1488,7 @@ export const PosV2SalesHomePage = () => {
 
       return normalized;
     } catch {
-      return [];
+      throw new Error("No se pudieron cargar las variantes del producto. Inténtalo nuevamente.");
     }
   };
 
@@ -1561,69 +1563,76 @@ export const PosV2SalesHomePage = () => {
   };
 
   const addToCart = async (product: SaleItemVm) => {
-    const variants = await loadProductVariants(product);
-    const extras = await loadProductExtras(product.id);
-    const hasExtraSize = (extras?.TALLA.length ?? 0) > 0;
-    const hasBaseStock = product.stock === null || product.stock > 0;
-    const hasVariants = variants.length > 0;
+    const selectionContext = productSelectionContextRef.current;
+    try {
+      const variants = await loadProductVariants(product);
+      const extras = await loadProductExtras(product.id);
+      if (selectionContext !== productSelectionContextRef.current) return;
+      const hasExtraSize = (extras?.TALLA.length ?? 0) > 0;
+      const hasBaseStock = product.stock === null || product.stock > 0;
+      const hasVariants = variants.length > 0;
 
-    if (!hasVariants && !hasExtraSize) {
-      if (!hasBaseStock) {
-        setValidationError("Este producto no tiene stock disponible.");
+      if (!hasVariants && !hasExtraSize) {
+        if (!hasBaseStock) {
+          setValidationError("Este producto no tiene stock disponible.");
+          return;
+        }
+        addToCartEntry(product, null);
         return;
       }
-      addToCartEntry(product, null);
-      return;
-    }
 
-    const availableVariants = variants.filter(
-      (variant) =>
-        (variant.stock === null || variant.stock > 0) && variant.id !== null,
-    );
-    if (!availableVariants.length && !hasBaseStock) {
-      setValidationError(
-        "Este producto no tiene stock disponible ni en base ni en variantes.",
+      const availableVariants = variants.filter(
+        (variant) =>
+          (variant.stock === null || variant.stock > 0) && variant.id !== null,
       );
-      return;
-    }
+      if (!availableVariants.length && !hasBaseStock) {
+        setValidationError(
+          "Este producto no tiene stock disponible ni en base ni en variantes.",
+        );
+        return;
+      }
 
-    const modalVariants = hasBaseStock
-      ? [
-          {
-            id: null,
-            description: product.name,
-            color: product.color ?? null,
-            size: null,
-            price: product.price,
-            stock: product.stock,
-          },
-          ...availableVariants,
-        ]
-      : availableVariants;
+      const modalVariants = hasBaseStock
+        ? [
+            {
+              id: null,
+              description: product.name,
+              color: product.color ?? null,
+              size: null,
+              price: product.price,
+              stock: product.stock,
+            },
+            ...availableVariants,
+          ]
+        : availableVariants;
 
-    if (modalVariants.length === 1 && !hasExtraSize) {
-      addToCartEntry(
+      if (modalVariants.length === 1 && !hasExtraSize) {
+        addToCartEntry(
+          product,
+          modalVariants[0].id === null ? null : modalVariants[0],
+        );
+        return;
+      }
+
+      setVariantSelection({
         product,
-        modalVariants[0].id === null ? null : modalVariants[0],
-      );
-      return;
+        variants: modalVariants,
+        extras,
+        selectedVariantKeys: [],
+        selectedSizeId: null,
+        quantities: modalVariants.reduce<Record<string, number>>(
+          (accumulator, variant) => {
+            accumulator[toCartKey(product.id, variant.id)] = 1;
+            return accumulator;
+          },
+          {},
+        ),
+      });
+      setVariantModalError(null);
+    } catch (error) {
+      if (selectionContext !== productSelectionContextRef.current) return;
+      setValidationError(error instanceof Error ? error.message : "No se pudieron consultar las opciones del producto. Inténtalo nuevamente.");
     }
-
-    setVariantSelection({
-      product,
-      variants: modalVariants,
-      extras,
-      selectedVariantKeys: [],
-      selectedSizeId: null,
-      quantities: modalVariants.reduce<Record<string, number>>(
-        (accumulator, variant) => {
-          accumulator[toCartKey(product.id, variant.id)] = 1;
-          return accumulator;
-        },
-        {},
-      ),
-    });
-    setVariantModalError(null);
   };
 
   const setQuantity = (cartKey: string, quantity: number) => {
