@@ -2266,6 +2266,8 @@ export const PosV2SalesHomePage = () => {
     );
   };
 
+  const hasSelectableVariants = variantSelection?.variants.some(variant => variant.id !== null) ?? false;
+
   return (
     <PosV2Shell title="Ravekh">
       <section className="pos-v2-sales-home pos-v2-sales-layout">
@@ -2946,7 +2948,7 @@ export const PosV2SalesHomePage = () => {
           className="pos-v2-sales-home__variant-modal"
           role="dialog"
           aria-modal="true"
-          aria-label="Seleccionar variante"
+          aria-label={hasSelectableVariants ? "Seleccionar variante" : "Seleccionar talla"}
           onClick={() => setVariantSelection(null)}
         >
           <article
@@ -2956,14 +2958,15 @@ export const PosV2SalesHomePage = () => {
             <header>
               <h3>{variantSelection.product.name}</h3>
               <p>
-                Selecciona variante y extras para enviar la venta con el detalle
-                correcto.
+                {hasSelectableVariants
+                  ? "Selecciona la presentación y cantidad que deseas agregar."
+                  : "Selecciona la talla y cantidad que deseas agregar."}
               </p>
             </header>
 
             <div className="pos-v2-sales-home__variant-summary">
               <span>
-                {variantSelection.variants.length} opciones de variante
+                {hasSelectableVariants ? `${variantSelection.variants.length} opciones de presentación` : "Producto con tallas"}
               </span>
               <span>El color se toma del producto/variante</span>
               <span>
@@ -3005,12 +3008,12 @@ export const PosV2SalesHomePage = () => {
             ) : null}
 
             <p className="pos-v2-sales-home__variant-section-label">
-              Variantes disponibles
+              {hasSelectableVariants ? "Variantes disponibles" : "Producto"}
             </p>
             <div
               className="pos-v2-sales-home__variant-options"
               role="radiogroup"
-              aria-label="Variantes disponibles"
+              aria-label={hasSelectableVariants ? "Variantes disponibles" : "Producto"}
             >
               {variantSelection.variants.length > 0 ? (
                 variantSelection.variants.map((variant) => {
@@ -3043,7 +3046,7 @@ export const PosV2SalesHomePage = () => {
                         onChange={() => {
                           toggleVariantSelection(optionKey);
                         }}
-                        aria-label={`Seleccionar variante ${variant.description || "Variante"}`}
+                        aria-label={`Seleccionar ${variant.id === null ? "producto" : "variante"} ${variant.description || variantSelection.product.name}`}
                       />
                       <button
                         type="button"

@@ -3,12 +3,12 @@ import {FiCopy, FiHelpCircle, FiMail, FiPhone} from "react-icons/fi";
 import {PosV2Shell} from "../../../shared/ui/PosV2Shell";
 import "./PosV2HelpPage.css";
 
-const EMAIL = "ravekh.team@gmail.com";
-const PHONE = "+52 1 56 5398 9702";
+const EMAIL = String(import.meta.env.VITE_POS_SUPPORT_EMAIL ?? "").trim();
+const PHONE = String(import.meta.env.VITE_POS_SUPPORT_PHONE ?? "").trim();
 const contacts = [
   {id: "email", title: "Correo electrónico", value: EMAIL, Icon: FiMail},
   {id: "phone", title: "Teléfono", value: PHONE, Icon: FiPhone},
-];
+].filter(contact => contact.value);
 
 export const PosV2HelpPage = () => {
   const [feedback, setFeedback] = useState("");
