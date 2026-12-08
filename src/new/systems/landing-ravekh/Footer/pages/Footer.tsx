@@ -24,7 +24,9 @@ export const Footer = () => {
         </div>
 
         <div className="mt-8 grid gap-2 text-center">
-          <p className="text-white font-semibold">Políticas de privacidad</p>
+          <Link to="/politicas" className="text-white font-semibold underline">
+            Todas las políticas
+          </Link>
           <div className="flex flex-wrap justify-center gap-3 text-sm">
             <Link to="/politicas/ravekh-pos" className="text-white underline">
               Ravekh POS

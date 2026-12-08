@@ -25,6 +25,15 @@ export const PrivacyPolicyPage = () => {
           <h1 className="text-3xl md:text-4xl font-bold">{policy.title}</h1>
           <p className="text-white/80 mt-2">{policy.subtitle}</p>
 
+          {policySlug === "ravekh-pos" && (
+            <Link
+              to="/politicas/paquetes-comerciales"
+              className="inline-flex mt-5 rounded-lg border border-white/20 bg-white/10 px-4 py-3 font-medium underline"
+            >
+              Ver políticas de productos y paquetes comerciales →
+            </Link>
+          )}
+
           <div className="grid gap-4 mt-8">
             {policy.sections.map((section) => (
               <section

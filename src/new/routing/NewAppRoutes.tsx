@@ -10,6 +10,7 @@ import { POS_V2_ROUTES } from "../systems/pos/routing/PosV2Routes";
 import { LoyaltyCustomerRoutes } from "../systems/loyalty/features/customer-experience/ui/LoyaltyCustomerRoutes";
 import { PrivacyPoliciesIndexPage } from "../systems/legal/pages/PrivacyPoliciesIndexPage";
 import { PrivacyPolicyPage } from "../systems/legal/pages/PrivacyPolicyPage";
+import { CommercialPackagesPolicyPage } from "../systems/legal/pages/CommercialPackagesPolicyPage";
 import { MainCatalogPage } from "../systems/main-catalog/pages/MainCatalogPage";
 import { RavekhPerfumeriaPage } from "../systems/ravekh-segment/pages/RavekhPerfumeriaPage";
 import { RavekhBoutiquePage } from "../systems/ravekh-segment/pages/RavekhBoutique";
@@ -149,6 +150,22 @@ const RouteSeo = () => {
       };
     }
 
+    if (pathname === "/politicas/paquetes-comerciales") {
+      return {
+        title: "Políticas de paquetes comerciales | Ravekh",
+        description: "Consulta las condiciones de compra y del beneficio de suscripción incluido en determinados paquetes comerciales de Ravekh.",
+        robots: "index,follow",
+      };
+    }
+
+    if (pathname === "/politicas") {
+      return {
+        title: "Políticas | Ravekh",
+        description: "Consulta las políticas aplicables a los productos y servicios de Ravekh.",
+        robots: "index,follow",
+      };
+    }
+
     if (pathname.startsWith("/politicas")) {
       return {
         title: "Políticas de privacidad | Ravekh",
@@ -218,6 +235,7 @@ export const NewAppRoutes = () => {
         <Route path="/catalogo/pedido-info" element={<CatalogOrderInfoPage />} />
         <Route path="/coupons/*" element={<LoyaltyCustomerRoutes />} />
         <Route path="/politicas" element={<PrivacyPoliciesIndexPage />} />
+        <Route path="/politicas/paquetes-comerciales" element={<CommercialPackagesPolicyPage />} />
         <Route path="/politicas/:policySlug" element={<PrivacyPolicyPage />} />
         <Route path="/terminos/ravekh-crm" element={<TermsPage />} />
 
