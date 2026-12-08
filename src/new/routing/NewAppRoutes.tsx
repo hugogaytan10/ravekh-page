@@ -1,4 +1,4 @@
-import {isCatalogBusinessId} from "../systems/catalog/storefront/ui/catalogBranchContext";
+import {isCatalogBusinessId, readCatalogBranchContext, buildCatalogPath} from "../systems/catalog/storefront/ui/catalogBranchContext";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { LandingPageRavekhPage } from "../systems/landing-ravekh/pages/LandingRavekhPage";
@@ -34,7 +34,9 @@ const V2ProductRedirect = () => {
 const LegacyCategoryRedirect = () => {
   const { idCategoria } = useParams<{ idCategoria: string }>();
   const search = idCategoria ? `?category=${encodeURIComponent(idCategoria)}` : "";
-  return <Navigate to={`/v2/catalogo/0${search}`} replace />;
+  const context = readCatalogBranchContext();
+  if (!isCatalogBusinessId(context.businessId)) return <p role="alert">Abre el catálogo del negocio para consultar esta categoría.</p>;
+  return <Navigate to={`${buildCatalogPath(context.businessId, context.branchSlug)}${search}`} replace />;
 };
 
 const LEGACY_LOYALTY_PATH_SEGMENTS: Array<[string, string]> = [

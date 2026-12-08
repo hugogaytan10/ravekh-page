@@ -917,24 +917,25 @@ export class CatalogStorefrontApi implements ICatalogStorefrontRepository {
     return { publishableKey: data.publishableKey ?? null };
   }
 
-  async createCheckoutSession(payload: StorefrontStripeSessionPayload): Promise<{ sessionId?: string; message?: string } | null> {
+  async createCheckoutSession(payload: StorefrontStripeSessionPayload): Promise<{ sessionId?: string; checkoutUrl?: string | null; message?: string } | null> {
     const response = await fetch(`${normalizeBase(this.baseUrl)}createCheckoutSession`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
     if (!response.ok) return null;
-    return (await response.json()) as { sessionId?: string; message?: string } | null;
+    return (await response.json()) as { sessionId?: string; checkoutUrl?: string | null; message?: string } | null;
   }
 
-  async createCatalogOrder(payload: CatalogOrderPayload): Promise<{ Id?: number; Message?: string } | null> {
+  async createCatalogOrder(payload: CatalogOrderPayload & {StripeCheckoutSessionId?: string}, idempotencyKey?: string): Promise<{ Id?: number; Message?: string } | null> {
     const response = await fetch(`${normalizeBase(this.baseUrl)}ordersCatalog`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(idempotencyKey ? {"Idempotency-Key": idempotencyKey} : {}) },
       body: JSON.stringify(payload),
     });
-    if (!response.ok) return null;
-    return (await response.json()) as { Id?: number; Message?: string } | null;
+    const result = await response.json();
+    if (!response.ok) throw new Error(result?.error || result?.message || "No se pudo registrar el pedido.");
+    return result as { Id?: number; Message?: string } | null;
   }
 
   async getVariantsByProductId(productId: number): Promise<StorefrontVariant[]> {

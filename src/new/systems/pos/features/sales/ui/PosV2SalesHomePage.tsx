@@ -1465,8 +1465,8 @@ export const PosV2SalesHomePage = () => {
         .filter(isVariantAvailableForSale)
         .map((variant) => ({
             id:
-              typeof variant.Id === "number" && Number.isFinite(variant.Id)
-                ? variant.Id
+              Number.isSafeInteger(Number(variant.Id)) && Number(variant.Id) > 0
+                ? Number(variant.Id)
                 : null,
             description: (variant.Description ?? "").trim() || "Variante",
             color: variant.Color?.trim() || null,

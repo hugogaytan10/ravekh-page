@@ -1,4 +1,5 @@
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
+import {readActivePosBranchId, onPosBranchUpdated} from "../../../shared/config/posBranch";
 import { readPosCurrency, resolvePosCurrency } from "../../../shared/config/posCurrency";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { cashClosingCsv } from "../model/CashClosing";
@@ -33,6 +34,9 @@ export const PosV2CashClosingPage = () => {
   const [currentTotal, setCurrentTotal] = useState(0);
   const [currentCurrency, setCurrentCurrency] = useState(() => readPosCurrency().code as string);
   const requestSequence = useRef(0);
+  const savingRef = useRef(false);
+  const [activeBranchId, setActiveBranchId] = useState(readActivePosBranchId);
+  useEffect(() => onPosBranchUpdated(branch => setActiveBranchId(branch.id)), []);
   const moneyFormatter = new Intl.NumberFormat("es-MX", { style: "currency", currency: resolvePosCurrency(currentCurrency).iso });
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -120,7 +124,7 @@ export const PosV2CashClosingPage = () => {
   useEffect(() => {
     if (hasSession) void refreshData();
     return () => { requestSequence.current++; };
-  }, [hasSession]);
+  }, [hasSession, activeBranchId]);
 
   useEffect(() => {
     if (!toast) return;
@@ -130,6 +134,8 @@ export const PosV2CashClosingPage = () => {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (savingRef.current || loading) return;
+    const branchAtStart = readActivePosBranchId();
 
     if (!canManageClosings) {
       setError("Tu cuenta no tiene permiso para confirmar el corte de caja.");
@@ -147,12 +153,15 @@ export const PosV2CashClosingPage = () => {
       return;
     }
 
+    savingRef.current = true;
+    try {
     await runWithPlanAccess("cashClosing.create", async () => {
       setSaving(true);
       setError(null);
 
       try {
         const preview = await page.loadCurrentPreview(employeeId, session.token);
+        if (readActivePosBranchId() !== branchAtStart) throw new Error("La sucursal cambió. Vuelve a consultar el corte.");
         const normalizedTotal = preview.total;
         if (!Number.isFinite(normalizedTotal) || normalizedTotal <= 0) {
           setCurrentTotal(0);
@@ -160,6 +169,7 @@ export const PosV2CashClosingPage = () => {
           return;
         }
         await page.register({ employeeId }, session.token);
+        if (readActivePosBranchId() !== branchAtStart) return;
         setToast(`Corte registrado por ${new Intl.NumberFormat("es-MX", { style: "currency", currency: resolvePosCurrency(preview.currency).iso }).format(normalizedTotal)}.`);
         await refreshEmployeeData(employeeId, session.token);
       } catch (cause) {
@@ -168,6 +178,11 @@ export const PosV2CashClosingPage = () => {
         setSaving(false);
       }
     });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo comprobar el permiso para registrar el corte.");
+    } finally {
+      savingRef.current = false;
+    }
   };
 
   return (
