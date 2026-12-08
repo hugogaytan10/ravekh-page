@@ -107,6 +107,7 @@ export const CatalogOrderInfoPage = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const normalizedPhone = phone.trim().replace(/[\s().-]/g, "").replace(/^\+/, "");
   const [deliveryMethod, setDeliveryMethod] = useState("domicilio");
   const [street, setStreet] = useState("");
   const [zipCode, setZipCode] = useState("");
@@ -273,7 +274,7 @@ export const CatalogOrderInfoPage = () => {
       if (!name.trim()) nextErrors.name = "El nombre es obligatorio.";
       if (!phone.trim()) {
         nextErrors.phone = "El teléfono es obligatorio.";
-      } else if (!/^\d{7,15}$/.test(phone)) {
+      } else if (!/^\d{7,15}$/.test(normalizedPhone)) {
         nextErrors.phone = "El teléfono debe contener entre 7 y 15 dígitos.";
       }
     }
@@ -332,7 +333,7 @@ export const CatalogOrderInfoPage = () => {
           Delivery: deliveryMethod === "domicilio" ? 1 : 0,
           PaymentMethod: checkoutOptions.PaymentMetod ? paymentMethod : "",
           Address: buildAddress(),
-          PhoneNumber: checkoutOptions.ContactInformation ? phone.trim() : "",
+          PhoneNumber: checkoutOptions.ContactInformation ? normalizedPhone : "",
         },
         OrderDetails: cart.map((item) => {
           const { unitPrice, appliedWholesaleTier } = resolveCartPricing(item);
@@ -475,7 +476,7 @@ export const CatalogOrderInfoPage = () => {
                   </label>
                 ) : null}
                 <label className="full" ref={fieldRefs.phone}>Teléfono móvil
-                  <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Introduce tu teléfono" />
+                  <input type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Introduce tu teléfono" />
                   {errors.phone ? <small>{errors.phone}</small> : null}
                 </label>
               </div>
