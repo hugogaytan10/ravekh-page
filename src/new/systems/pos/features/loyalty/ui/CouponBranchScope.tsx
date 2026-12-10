@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { useEffect, useState } from "react";
 import { FetchHttpClient } from "../../../../../core/api/FetchHttpClient";
 import { PosBranchApi } from "../../../shared/api/PosBranchApi";
@@ -68,7 +69,7 @@ export const CouponBranchScope = ({
         <div>
           {error ? <p role="alert">{error}</p> : null}
           {loading ? (
-            <p role="status">Cargando sucursales…</p>
+            <p role="status"><LoadingSkeleton variant="list" label="Cargando sucursales…" /></p>
           ) : !error && !options.length ? (
             <p>No hay sucursales disponibles.</p>
           ) : null}

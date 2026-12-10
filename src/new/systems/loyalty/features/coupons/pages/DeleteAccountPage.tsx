@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import cuponsito from "../assets/cuponsito.png";
@@ -185,7 +186,7 @@ const DeleteAccountPage: React.FC = () => {
             style={{ backgroundColor: theme.surface, color: theme.textPrimary }}
           >
             {isLoading ? (
-              <p className="text-sm font-semibold">Cargando...</p>
+              <p className="text-sm font-semibold"><LoadingSkeleton variant="list" label="Cargando..." /></p>
             ) : (
               <>
                 <p className="text-sm font-semibold">{modalMessage}</p>

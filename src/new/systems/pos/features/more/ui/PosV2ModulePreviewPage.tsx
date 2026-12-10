@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {authenticatedFetch as fetch} from '../../../../../core/api/sessionFetch';
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -746,7 +747,7 @@ export const PosV2ModulePreviewPage = () => {
                   <span>Dirección</span>
                 </label>
                 <label className="pos-v2-module-preview__color-field">
-                  <span>{brandingImageUploading ? "Subiendo logo..." : "Logo del negocio"}</span>
+                  <span>{brandingImageUploading ? <LoadingSkeleton variant="inline" label="Subiendo logo..." /> : "Logo del negocio"}</span>
                   <small>Recomendado: imagen cuadrada de al menos 800 × 800 px. Se mostrará en círculo en el catálogo.</small>
                   <div className="pos-v2-module-preview__logo-upload">
                     <input type="file" accept="image/*" onChange={onBrandingImageSelected} disabled={brandingImageUploading || brandingSaving} />
@@ -759,7 +760,7 @@ export const PosV2ModulePreviewPage = () => {
               {brandingLogoWarning ? <p className="pos-v2-module-preview__warning">{brandingLogoWarning}</p> : null}
               {brandingSuccess ? <p className="pos-v2-module-preview__ok">{brandingSuccess}</p> : null}
               {brandingError ? <p className="pos-v2-module-preview__error">{brandingError}</p> : null}
-              <button type="submit" disabled={brandingSaving || brandingImageUploading}>{brandingSaving ? "Guardando..." : brandingImageUploading ? "Subiendo logo..." : "Guardar información del negocio"}</button>
+              <button type="submit" disabled={brandingSaving || brandingImageUploading}>{brandingSaving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : brandingImageUploading ? <LoadingSkeleton variant="inline" label="Subiendo logo..." /> : "Guardar información del negocio"}</button>
             </form>
           </section>
         ) : null}
@@ -804,7 +805,7 @@ export const PosV2ModulePreviewPage = () => {
                 </div>
                 {socialNetworksError ? <p className="pos-v2-module-preview__error">{socialNetworksError}</p> : null}
                 {socialNetworksSuccess ? <p className="pos-v2-module-preview__ok">{socialNetworksSuccess}</p> : null}
-                <button type="submit" disabled={socialNetworksSaving}>{socialNetworksSaving ? "Guardando..." : "Guardar redes sociales"}</button>
+                <button type="submit" disabled={socialNetworksSaving}>{socialNetworksSaving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : "Guardar redes sociales"}</button>
               </form>
             ) : null}
           </section>
@@ -849,7 +850,7 @@ export const PosV2ModulePreviewPage = () => {
                 </label>
                 {taxError ? <p className="pos-v2-module-preview__error">{taxError}</p> : null}
                 {taxSuccess ? <p className="pos-v2-module-preview__ok">{taxSuccess}</p> : null}
-                <button type="submit" disabled={taxSaving || checkingPlanAccess}>{taxSaving ? "Guardando..." : checkingPlanAccess ? "Validando plan..." : "Guardar cambios"}</button>
+                <button type="submit" disabled={taxSaving || checkingPlanAccess}>{taxSaving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : checkingPlanAccess ? <LoadingSkeleton variant="inline" label="Validando plan..." /> : "Guardar cambios"}</button>
               </form>
             ) : null}
           </section>
@@ -1005,7 +1006,7 @@ export const PosV2ModulePreviewPage = () => {
                 </label>
                 <div className="pos-v2-module-preview__actions-inline">
                   <button type="button" onClick={createStripeAccount} disabled={stripeSaving}>
-                    {stripeSaving ? "Procesando..." : "Crear cuenta conectada"}
+                    {stripeSaving ? <LoadingSkeleton variant="inline" label="Procesando..." /> : "Crear cuenta conectada"}
                   </button>
                   <button type="button" onClick={() => createStripeLink("account_onboarding")} disabled={stripeSaving || !businessStatus?.chargesEnabled}>
                     Generar onboarding

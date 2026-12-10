@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {FetchHttpClient,createIdempotencyKey} from '../../../../../core/api/FetchHttpClient';
 import {PosBranchApi,StockTransferItem} from '../../../shared/api/PosBranchApi';
@@ -29,7 +30,7 @@ export const StockTransferModal=({token,onTransferred}:{token:string;onTransferr
     <h3>Traspasar stock</h3><p>Se descuenta del origen y se suma al destino. No modifica precios ni categorías existentes.</p>
     <label>Origen<select disabled={locked} value={source} onChange={e=>{setSource(Number(e.target.value));setSelected('');if(target===Number(e.target.value))setTarget(0);}}>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
     <label>Destino<select disabled={locked} value={target} onChange={e=>setTarget(Number(e.target.value))}><option value={0}>Seleccionar sucursal</option>{branches.filter(b=>b.id!==source).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-    <label>Producto o variante<select disabled={locked||loading} value={selected} onChange={e=>setSelected(e.target.value)}><option value="">{loading?'Cargando inventario…':'Seleccionar producto'}</option>{items.map(i=><option key={`${i.kind}:${i.id}`} value={`${i.kind}:${i.id}`}>{i.name} · {i.stock} disponibles</option>)}</select></label>
+    <label>Producto o variante{loading ? <LoadingSkeleton variant="inline" label="Cargando opciones" /> : null}<select disabled={locked||loading} value={selected} onChange={e=>setSelected(e.target.value)}><option value="">{loading?'Cargando inventario…':'Seleccionar producto'}</option>{items.map(i=><option key={`${i.kind}:${i.id}`} value={`${i.kind}:${i.id}`}>{i.name} · {i.stock} disponibles</option>)}</select></label>
     {!loading&&!items.length&&<p>No hay productos con stock disponible.</p>}
     <label>Cantidad a traspasar<input autoFocus disabled={locked} inputMode="decimal" value={quantity} onChange={e=>setQuantity(e.target.value)}/></label>
     {item&&<p>Disponible en origen: {item.stock}</p>}

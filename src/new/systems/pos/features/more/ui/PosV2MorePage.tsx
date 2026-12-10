@@ -1,4 +1,6 @@
-import { FiShoppingBag, FiMapPin, FiUsers, FiCreditCard, FiUserCheck, FiGift, FiCamera, FiPrinter, FiDollarSign, FiSettings, FiTrendingUp, FiChevronRight } from "react-icons/fi";
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
+import {usePosCrmVisibility} from "../../../shared/hooks/usePosCrmVisibility";
+import { FiShoppingBag, FiMapPin, FiUsers, FiCreditCard, FiUserCheck, FiGift, FiCamera, FiPrinter, FiDollarSign, FiSettings, FiTrendingUp, FiHelpCircle, FiChevronRight } from "react-icons/fi";
 import { ModernSystemsFactory } from "../../../../../index";
 import { PosV2Shell } from "../../../shared/ui/PosV2Shell";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -15,6 +17,7 @@ import { MoreModulePage } from "../pages/MoreModulePage";
 import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
 import {
   clearPosSessionSnapshot,
+  getPosAttendanceRole,
   isSalesOnlyOperator,
   readPosSessionSnapshot,
   resolvePosOperatorRole,
@@ -45,7 +48,7 @@ import { PlanUpgradeModal } from "../../../shared/ui/PlanUpgradeModal";
 import { downloadProductsCatalogPdf } from "./productCatalogPdf";
 import "./PosV2MorePage.css";
 
-const MODULE_ICONS: Record<string, typeof FiSettings> = { "online-store": FiShoppingBag, branches: FiMapPin, customers: FiUsers, "pending-payments": FiCreditCard, employees: FiUserCheck, coupons: FiGift, visits: FiCamera, printers: FiPrinter, "cash-closing": FiDollarSign, settings: FiSettings, intelligence: FiTrendingUp };
+const MODULE_ICONS: Record<string, typeof FiSettings> = { "online-store": FiShoppingBag, branches: FiMapPin, customers: FiUsers, "pending-payments": FiCreditCard, attendance: FiUserCheck, employees: FiUserCheck, coupons: FiGift, visits: FiCamera, printers: FiPrinter, "cash-closing": FiDollarSign, settings: FiSettings, intelligence: FiTrendingUp, support: FiHelpCircle };
 const API_BASE_URL = getPosApiBaseUrl();
 const BANNER_COLORS = ["#4338CA", "#0EA5E9", "#059669", "#D946EF", "#F97316"];
 const wrapBannerText = (value: string, lineLength: number, maxLines: number) => {
@@ -62,8 +65,27 @@ const wrapBannerText = (value: string, lineLength: number, maxLines: number) => 
   return lines;
 };
 
+type AddonOffer = {code: string; label: string; amount: number};
+type AddonCharge = {billingMode?:"manual"|"prepaid"|"automatic";amount: number; periodEnd: number | null; status: string; cancelAtPeriodEnd: boolean};
+type MonthlyBilling = {
+  offers: AddonOffer[];
+  previousPlan?:string;
+  expiredAddons?:{code:string;units:number;periodEnd:number}[];
+  manualGrants?:{code:string;units:number|null;expiresAt:string|null}[];
+  subscriptions: (AddonCharge & {code: string; units: number; choices: AddonOffer[];
+    next: {code: string; units: number; amount: number; effectiveAt: number | null} | null})[];
+  billing: {plan: string; planAmount: number | null; planExpiresAt: string | null; recurringSubtotal: number; renewalEstimate?:number;
+    crm: AddonCharge | null; usage: {employees: number; additionalBranches: number}} | null;
+};
+
+const addonPrice = (cents: number) => (cents / 100).toLocaleString("es-MX", {style: "currency", currency: "MXN"});
+const addonDate = (timestamp: number) => new Date(timestamp * 1000).toLocaleDateString("es-MX", {timeZone: "America/Mexico_City"});
+const addonLabel = (code: string) => code.startsWith("EMPLOYEES") ? "Empleados adicionales"
+  : code === "BRANCH_1" ? "Sucursales adicionales" : "Alertas diarias";
+
 export const PosV2MorePage = () => {
   const navigate = useNavigate();
+  const [addonPurchaseOpen,setAddonPurchaseOpen]=useState(false);
   const [query, setQuery] = useState("");
   const [betaLoadingId, setBetaLoadingId] = useState<string | null>(null);
   const [betaResult, setBetaResult] = useState<{
@@ -117,6 +139,79 @@ export const PosV2MorePage = () => {
     return factory.createPosProductsService();
   }, []);
   const sessionSnapshot = useMemo(() => readPosSessionSnapshot(), []);
+  const crmVisible = usePosCrmVisibility(sessionSnapshot.businessId, sessionSnapshot.token);
+  const addonApi = useMemo(() => new FetchHttpClient(API_BASE_URL), []);
+  const [addons, setAddons] = useState<MonthlyBilling | null>(null);
+  const [addonBusy, setAddonBusy] = useState(false);
+  const [addonError, setAddonError] = useState("");
+  const [addonMessage, setAddonMessage] = useState("");
+  const [branchQuantity, setBranchQuantity] = useState(1);
+  const [selectedEmployeePack, setSelectedEmployeePack] = useState("");
+  useEffect(() => {
+    const token = sessionSnapshot.token;
+    if (!token || resolvePosOperatorRole(token) !== "admin") return;
+    let mounted = true;
+    void addonApi.request<MonthlyBilling>({method: "GET", path: "stripe/pos/addons/recurring", token})
+      .then(result => {
+        if (!mounted) return;
+        setAddons(result);
+        const branches = result.subscriptions.find(item => item.code === "BRANCH_1");
+        if (branches) setBranchQuantity(branches.next?.units ?? branches.units);
+      })
+      .catch(() => { if (mounted) setAddons(null); });
+    return () => { mounted = false; };
+  }, [addonApi, sessionSnapshot.token]);
+
+  const openAddon = async (code: string, action: "checkout" | "portal" | "change",
+    quantity?: number, change?: {amount: number; units: number; currentUnits: number}) => {
+    const billing = addons?.billing;
+    if (billing && action === "checkout") {
+      const offer = addons?.offers.find(item => item.code === code);
+      if (offer) {
+        const amount = offer.amount * (quantity ?? 1);
+        const total = billing.planAmount === null ? null : billing.planAmount + billing.recurringSubtotal + amount;
+        if (!window.confirm(`Complemento: ${addonPrice(amount)} MXN/mes.${total === null ? "" : ` Total mensual estimado: ${addonPrice(total)} MXN.`}`)) return;
+      }
+    }
+    if (change) {
+      const detail = change.units > change.currentUnits
+        ? "Stripe cobrará hoy el ajuste proporcional. El cupo se habilitará al confirmar el pago."
+        : "El cupo actual y su cobro se mantienen hasta tu próxima renovación.";
+      const current = addons?.subscriptions.find(item =>
+        code.startsWith("EMPLOYEES") ? item.code.startsWith("EMPLOYEES") : item.code === code);
+      const total = billing && current && billing.planAmount !== null
+        ? billing.planAmount + billing.recurringSubtotal - current.amount + change.amount : null;
+      if (!window.confirm(`Nuevo importe del complemento: ${addonPrice(change.amount)} MXN/mes.${total === null ? "" : ` Total mensual estimado: ${addonPrice(total)} MXN.`} ${detail}`)) return;
+    }
+    setAddonBusy(true);
+    setAddonError("");
+    setAddonMessage("");
+    try {
+      const result = await addonApi.request<{url?: string; effectiveAt?: number}>({
+        method: "POST", path: `stripe/pos/addons/recurring/${action}`,
+        token: sessionSnapshot.token, body: {code, quantity},
+      });
+      if (action === "change") {
+        setAddonMessage(result.effectiveAt
+          ? `Cambio programado para el ${addonDate(result.effectiveAt)}.`
+          : "Cambio enviado. El cupo se actualiza al confirmar el pago.");
+        setAddons(await addonApi.request<MonthlyBilling>({
+          method: "GET", path: "stripe/pos/addons/recurring", token: sessionSnapshot.token,
+        }));
+        setSelectedEmployeePack("");
+        return;
+      }
+      const url = new URL(result.url ?? "");
+      if (url.protocol !== "https:" || !["checkout.stripe.com", "billing.stripe.com"].includes(url.hostname)) {
+        throw new Error("Stripe devolvió una dirección de pago inválida.");
+      }
+      window.location.assign(url.href);
+    } catch (error) {
+      setAddonError(error instanceof Error ? error.message : "No se pudo abrir Stripe.");
+    } finally {
+      setAddonBusy(false);
+    }
+  };
   const branchApi = useMemo(
     () => new PosBranchApi(new FetchHttpClient(API_BASE_URL)),
     [],
@@ -125,7 +220,7 @@ export const PosV2MorePage = () => {
     () => isSalesOnlyOperator(sessionSnapshot.token),
     [sessionSnapshot.token],
   );
-  const allowedModuleIdsForSalesOnly = useMemo(() => new Set(["printers", "settings", "cash-closing"]), []);
+  const allowedModuleIdsForSalesOnly = useMemo(() => new Set(["printers", "settings", "cash-closing", "attendance", "support"]), []);
 
   const selectedCatalogBranch = useMemo(
     () =>
@@ -158,11 +253,13 @@ export const PosV2MorePage = () => {
     58,
     2,
   );
+  const attendanceVisible = Boolean(getPosAttendanceRole(sessionSnapshot.token));
   const allItems = useMemo(() => {
-    const items = MORE_MODULE_SECTIONS.flatMap((section) => section.items);
+    const items = MORE_MODULE_SECTIONS.flatMap((section) => section.items).filter(item =>
+      (item.id !== "crm" || crmVisible === true) && (item.id !== "attendance" || attendanceVisible));
     if (!isSalesOnlyUser) return items;
     return items.filter((item) => allowedModuleIdsForSalesOnly.has(item.id));
-  }, [allowedModuleIdsForSalesOnly, isSalesOnlyUser]);
+  }, [allowedModuleIdsForSalesOnly, isSalesOnlyUser, crmVisible, attendanceVisible]);
   const isReadyModule = (item: MoreModuleLink): boolean =>
     item.status === "available" ||
     (item.actionType === "beta-action" &&
@@ -172,6 +269,8 @@ export const PosV2MorePage = () => {
   const filteredSections = useMemo(() => {
     return MORE_MODULE_SECTIONS.map((section) => {
       const items = section.items.filter((item) => {
+        if (item.id === "attendance" && !attendanceVisible) return false;
+        if (item.id === "crm" && crmVisible !== true) return false;
         if (item.id === "intelligence" && resolvePosOperatorRole(sessionSnapshot.token) !== "admin") return false;
         const matchesRole =
           !isSalesOnlyUser || allowedModuleIdsForSalesOnly.has(item.id);
@@ -189,6 +288,8 @@ export const PosV2MorePage = () => {
       return { ...section, items };
     }).filter((section) => section.items.length > 0);
   }, [
+    crmVisible,
+    attendanceVisible,
     allowedModuleIdsForSalesOnly,
     isSalesOnlyUser,
     normalizedQuery,
@@ -597,7 +698,7 @@ export const PosV2MorePage = () => {
             <strong>Sucursal operativa</strong>
             <span>Sucursal seleccionada para trabajar.</span>
           </div>
-          <select
+          {catalogBranchesLoading ? <LoadingSkeleton variant="inline" label="Cargando opciones" /> : null}<select
             value={activeBranchId || ""}
             onChange={(event) => changeActiveBranch(Number(event.target.value))}
             disabled={catalogBranchesLoading || catalogBranches.length === 0}
@@ -614,6 +715,73 @@ export const PosV2MorePage = () => {
             ))}
           </select>
         </section>
+        {addons?.billing && (
+          <section className="pos-v2-more__plan-banner" aria-label="Resumen mensual del plan">
+            <div>
+              <h3>Mi plan y complementos</h3>
+              <p>Plan {addons.billing.plan} · {addons.billing.planAmount === null ? "Sin precio mensual de referencia" : `${addonPrice(addons.billing.planAmount)} MXN de referencia`}</p>
+              {addons.billing.planExpiresAt && <p>Vigencia del plan base: {addons.billing.planExpiresAt.slice(0, 10)}</p>}
+              <p>En uso: {addons.billing.usage.employees} empleados y {addons.billing.usage.additionalBranches} sucursales adicionales a la matriz.</p>
+              <p>Suscripciones automáticas anteriores: <strong>{addonPrice(addons.billing.recurringSubtotal)} MXN/mes</strong></p>
+              {addons.billing.planAmount !== null && <p>
+                Referencia para renovar la selección anterior: <strong>{addonPrice(addons.billing.renewalEstimate ?? (addons.billing.planAmount + addons.billing.recurringSubtotal))} MXN/mes estimados</strong>
+              </p>}
+              <small>El plan se paga cuando tú decidas. Al vencer vuelves a Gratuito; al pagar podrás ajustar tu selección anterior.</small>
+              {addons.billing.crm && <p>
+                CRM · {addonPrice(addons.billing.crm.amount)} MXN/mes
+                {addons.billing.crm.periodEnd && ` · ${addons.billing.crm.cancelAtPeriodEnd ? "Termina" : "Renueva"} el ${addonDate(addons.billing.crm.periodEnd)}`}
+              </p>}
+              <p role="note">Eliminar empleados o sucursales no reembolsa el periodo ya pagado. No se generan cobros nuevos por eliminar o conservar registros.</p>
+              <button type="button" className="pos-v2-more__plan-primary" onClick={openChangePlanModal}>Revisar plan y complementos antes de pagar</button>
+              {['ESSENTIAL','START','PRO'].includes(addons.billing.plan)&&<button type="button" className="pos-v2-more__plan-primary" onClick={()=>setAddonPurchaseOpen(true)}>Agregar complementos ahora</button>}
+              <FeatureUnlockModal open={addonPurchaseOpen} onClose={()=>setAddonPurchaseOpen(false)} addonCapability="*" onPaymentSuccess={()=>window.location.reload()}/>
+              {addons.manualGrants?.filter(grant=>grant.code!=='POS_PURCHASED_CFDI').map(grant=><p key={grant.code}>{grant.code==='POS_EXTRA_EMPLOYEES'?`${grant.units} empleados adicionales`:grant.code==='POS_EXTRA_BRANCHES'?`${grant.units} sucursales adicionales`:grant.code==='POS_DAILY_ALERTS'?'Alertas diarias':grant.code==='POS_EXTRA_CATALOG_AI'?`${grant.units} productos IA`:'CRM'} · Activado por administración{grant.expiresAt?' · Vigente hasta '+grant.expiresAt.slice(0,10):' · Sin vencimiento'}</p>)}
+              {addons.expiredAddons?.map(item=><p key={"expired-"+item.code}>{addonLabel(item.code)} · Vencido el {addonDate(item.periodEnd)}. Sus registros se conservan; puedes reactivarlos al renovar.</p>)}
+              {addons.subscriptions.map(item => {
+                const branches = item.code === "BRANCH_1";
+                const employees = item.code.startsWith("EMPLOYEES");
+                const selected = item.choices.find(choice => choice.code === (branches ? item.code : selectedEmployeePack));
+                const units = branches ? branchQuantity : Number(selectedEmployeePack.split("_")[1]);
+                const amount = selected ? selected.amount * (branches ? units : 1) : 0;
+                const pending = Boolean(item.next);
+                return (
+                  <div key={item.code}>
+                    <h4>{addonLabel(item.code)}{branches || employees ? ` · ${item.units} contratados` : ""}</h4>
+                    <p>{item.billingMode==='manual'?'Activado por administración':item.billingMode==='prepaid'?'Periodo pagado':addonPrice(item.amount)+' MXN/mes'}
+                      {item.periodEnd && ` · ${item.billingMode==='prepaid'||item.billingMode==='manual'?"Vigente hasta":"Renueva"} el ${addonDate(item.periodEnd)}`}
+                    </p>
+                    {item.next && <p>
+                      Cambio a {item.next.units} · {addonPrice(item.next.amount)} MXN/mes
+                      {item.next.effectiveAt ? ` a partir del ${addonDate(item.next.effectiveAt)}` : " al confirmar el ajuste"}
+                    </p>}
+                    {(branches || employees) && !pending && !item.cancelAtPeriodEnd && item.status === "active" && <>
+                      {branches ? <label>
+                        Nuevo cupo de sucursales
+                        <input type="number" min={1} max={100} value={branchQuantity}
+                          onChange={event => setBranchQuantity(Number(event.target.value))} />
+                      </label> : <label>
+                        Nuevo paquete de empleados
+                        <select value={selectedEmployeePack} onChange={event => setSelectedEmployeePack(event.target.value)}>
+                          <option value="">Selecciona el paquete</option>
+                          {item.choices.filter(choice => choice.code !== item.code).map(choice =>
+                            <option value={choice.code} key={choice.code}>{choice.label} · {addonPrice(choice.amount)} MXN/mes</option>)}
+                        </select>
+                      </label>}
+                      <button type="button" className="pos-v2-more__plan-primary"
+                        disabled={addonBusy || !selected || !Number.isInteger(units) || units < 1 || units > 100 || units === item.units}
+                        onClick={() => selected && void openAddon(selected.code, "change", branches ? units : undefined, {amount, units, currentUnits: item.units})}>
+                        Cambiar a {addonPrice(amount)} MXN/mes
+                      </button>
+                    </>}
+                    <>{(!item.billingMode||item.billingMode==='automatic')&&<button className="pos-v2-more__plan-primary" type="button" disabled={addonBusy} onClick={()=>void openAddon(item.code,"portal")}>Administrar suscripción anterior en Stripe</button>}</>
+                  </div>
+                );
+              })}
+              {addonError && <p role="alert">{addonError}</p>}
+              {addonMessage && <p role="status">{addonMessage}</p>}
+            </div>
+          </section>
+        )}
         <section className="pos-v2-more__plan-banner" aria-label="Cambiar plan">
           <div>
             <span className="pos-v2-more__plan-eyebrow">Plan actual</span><h3>Cambiar de plan</h3>
@@ -647,7 +815,7 @@ export const PosV2MorePage = () => {
                 <div key={`${section.title}-${item.id}`} className="pos-v2-more__module-row">
                   <button type="button" className="pos-v2-more__module-link"
                     onClick={() => void openModule(item)} disabled={betaLoadingId === item.id}>
-                    <span className="pos-v2-more__module-icon" aria-hidden="true">{(() => { const Icon = MODULE_ICONS[item.id] || FiSettings; return <Icon size={24} />; })()}</span><span>{betaLoadingId === item.id ? "Cargando…" : item.title}</span>
+                    <span className="pos-v2-more__module-icon" aria-hidden="true">{(() => { const Icon = MODULE_ICONS[item.id] || FiSettings; return <Icon size={24} />; })()}</span><span>{betaLoadingId === item.id ? <LoadingSkeleton variant="inline" label="Cargando…" /> : item.title}</span>
                     <FiChevronRight className="pos-v2-more__module-chevron" aria-hidden="true" />
                   </button>
                 </div>
@@ -681,9 +849,7 @@ export const PosV2MorePage = () => {
             </div>
 
             {catalogBranchesLoading ? (
-              <div className="pos-v2-more__catalog-status">
-                Cargando sucursales…
-              </div>
+              <div className="pos-v2-more__catalog-status"><LoadingSkeleton variant="list" label="Cargando sucursales…" /></div>
             ) : null}
 
             {catalogBranchesError ? (
@@ -910,7 +1076,7 @@ export const PosV2MorePage = () => {
               {checkingPlanAccess
                 ? "Revisando tu plan..."
                 : pdfLoading
-                  ? "Preparando PDF..."
+                  ? <LoadingSkeleton variant="inline" label="Preparando PDF..." />
                   : "Descargar PDF"}
             </button>
           </div>

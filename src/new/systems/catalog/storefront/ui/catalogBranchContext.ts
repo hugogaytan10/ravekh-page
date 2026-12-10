@@ -1,3 +1,8 @@
+export const isCatalogBusinessId = (value: string | number | null | undefined): boolean => {
+  const id = String(value ?? "").trim();
+  return /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && Number(id) > 0;
+};
+
 export type CatalogBranchContext = {
   businessId: string;
   branchId: number | null;
@@ -38,7 +43,7 @@ export const getPendingStripeCatalogOrderKey = (businessId: string | number, bra
 };
 
 export const persistCatalogBranchContext = (context: CatalogBranchContext) => {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !isCatalogBusinessId(context.businessId)) return;
 
   window.localStorage.setItem(BUSINESS_KEY, context.businessId);
   if (context.branchId != null) window.localStorage.setItem(BRANCH_ID_KEY, String(context.branchId));
@@ -72,7 +77,7 @@ export const readCatalogBranchContext = (): CatalogBranchContext => {
   const branchId = branchIdRaw ? Number(branchIdRaw) : null;
 
   return {
-    businessId: window.localStorage.getItem(BUSINESS_KEY) ?? "",
+    businessId: isCatalogBusinessId(window.localStorage.getItem(BUSINESS_KEY)) ? window.localStorage.getItem(BUSINESS_KEY)! : "",
     branchId: branchId != null && Number.isFinite(branchId) ? branchId : null,
     branchSlug: normalizeSlug(window.localStorage.getItem(BRANCH_SLUG_KEY)),
     branchName: window.localStorage.getItem(BRANCH_NAME_KEY),

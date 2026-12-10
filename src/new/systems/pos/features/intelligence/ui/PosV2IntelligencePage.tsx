@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { FetchHttpClient } from "../../../../../core/api/FetchHttpClient";
@@ -67,7 +68,7 @@ export const PosV2IntelligencePage = () => {
           {data?.capabilities.history ? <button aria-pressed={history} disabled={busy} onClick={() => void load(true)}>Historial</button> : null}
           <button disabled={busy} onClick={() => void load(history, true)}>Actualizar análisis</button>
         </div>
-        {busy ? <p role="status">Cargando análisis…</p> : null}
+        {busy ? <p role="status"><LoadingSkeleton variant="chart" label="Cargando análisis…" /></p> : null}
         {data ? <><div className="pos-settings__stats">{[["Señales", data.summary.total], ["Requieren atención", data.summary.attention], ["Positivas", data.summary.positive], ["Sin leer", data.summary.unread]].map(([label, count]) =>
           <article className="pos-settings__card" key={label}><strong>{count}</strong><span>{label}</span></article>)}
         </div><p>Plan {data.plan} · Actualizado {new Date(data.generatedAt).toLocaleString("es-MX")}</p></> : null}

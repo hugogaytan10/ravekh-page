@@ -12,6 +12,7 @@ export const MORE_MODULE_SECTIONS: MoreModuleSection[] = [
       { id: "branches", title: "Sucursales", description: "Ubicaciones, catálogo, contacto y acceso del personal.", path: POS_V2_PATHS.branches, status: "available", actionType: "route" },
       { id: "customers", title: "Clientes", description: "Catálogo de clientes y seguimiento.", path: POS_V2_PATHS.customers, status: "available", actionType: "route" },
       { id: "pending-payments", title: "Cuentas por cobrar", description: "Saldos pendientes, historial y registro de abonos.", path: POS_V2_PATHS.pendingPayments, status: "available", actionType: "route" },
+      { id: "attendance", title: "Mi asistencia", description: "Registra entradas, descansos y salidas.", path: POS_V2_PATHS.attendance, status: "available", actionType: "route" },
       { id: "employees", title: "Empleados", description: "Administración de personal y permisos.", path: POS_V2_PATHS.employees, status: "available", actionType: "route" },
       { id: "coupons", title: "Cupones", description: "Administración de campañas y promociones para clientes.", path: POS_V2_PATHS.coupons, status: "available", actionType: "route" },
       { id: "visits", title: "Visitas", description: "Seguimiento de visitas y recompensas por recurrencia.", path: POS_V2_PATHS.visits, status: "available", actionType: "route" },
@@ -45,6 +46,7 @@ export const MORE_MODULE_SECTIONS: MoreModuleSection[] = [
     title: "Servicios",
     subtitle: "Herramientas adicionales.",
     items: [
+      { id: "support", title: "Ayuda", description: "Copia nuestro correo y teléfono para contactar al equipo de Ravekh.", path: POS_V2_PATHS.help, status: "available", actionType: "route" },
       { id: "loyalty", title: "Fidelidad (resumen)", description: "Acceso general del sistema de fidelidad.", path: POS_V2_PATHS.loyalty, status: "preview", actionType: "route" },
     ],
   },

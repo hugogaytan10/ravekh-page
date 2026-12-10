@@ -1,3 +1,4 @@
+import {isCatalogBusinessId} from "../ui/catalogBranchContext";
 import { ICatalogStorefrontRepository } from "../interface/ICatalogStorefrontRepository";
 import { CatalogOrderPayload, StorefrontBusiness, StorefrontProduct, StorefrontWholesalePrice } from "../model/CatalogStorefrontModels";
 
@@ -439,7 +440,7 @@ export class CatalogStorefrontApi implements ICatalogStorefrontRepository {
 
   private async getPublicSnapshot(businessId: string): Promise<PublicCatalogSnapshot | null> {
     const normalizedBusinessId = String(businessId ?? "").trim();
-    if (!normalizedBusinessId) return null;
+    if (!isCatalogBusinessId(normalizedBusinessId)) return null;
     this.lastBusinessId = normalizedBusinessId;
 
     const key = `${normalizedBusinessId}:${this.branchSlug ?? "main"}`;
@@ -554,6 +555,7 @@ export class CatalogStorefrontApi implements ICatalogStorefrontRepository {
   }
 
   async getBusinessById(businessId: string): Promise<StorefrontBusiness | null> {
+    if (!isCatalogBusinessId(businessId)) return null;
     logCatalogDebug("business:request", { businessId, branchSlug: this.branchSlug });
 
     const [snapshot, legacyResponse] = await Promise.all([
@@ -623,6 +625,7 @@ export class CatalogStorefrontApi implements ICatalogStorefrontRepository {
   }
 
   async getCategoriesByBusiness(businessId: string): Promise<StorefrontCategory[]> {
+    if (!isCatalogBusinessId(businessId)) return [];
     const snapshot = await this.getPublicSnapshot(businessId);
 
     if (snapshot) {
@@ -896,6 +899,7 @@ export class CatalogStorefrontApi implements ICatalogStorefrontRepository {
   }
 
   async getBusinessCheckoutConfig(businessId: string): Promise<StorefrontBusinessCheckoutConfig | null> {
+    if (!isCatalogBusinessId(businessId)) return null;
     const response = await fetch(`${normalizeBase(this.baseUrl)}business/${businessId}`);
     if (!response.ok) return null;
     const data = (await response.json()) as { StripeAccountId?: string | null; ChargesEnabled?: number | string; MoneyTipe?: string | null };
@@ -913,24 +917,25 @@ export class CatalogStorefrontApi implements ICatalogStorefrontRepository {
     return { publishableKey: data.publishableKey ?? null };
   }
 
-  async createCheckoutSession(payload: StorefrontStripeSessionPayload): Promise<{ sessionId?: string; message?: string } | null> {
+  async createCheckoutSession(payload: StorefrontStripeSessionPayload): Promise<{ sessionId?: string; checkoutUrl?: string | null; message?: string } | null> {
     const response = await fetch(`${normalizeBase(this.baseUrl)}createCheckoutSession`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
     if (!response.ok) return null;
-    return (await response.json()) as { sessionId?: string; message?: string } | null;
+    return (await response.json()) as { sessionId?: string; checkoutUrl?: string | null; message?: string } | null;
   }
 
-  async createCatalogOrder(payload: CatalogOrderPayload): Promise<{ Id?: number; Message?: string } | null> {
+  async createCatalogOrder(payload: CatalogOrderPayload & {StripeCheckoutSessionId?: string}, idempotencyKey?: string): Promise<{ Id?: number; Message?: string } | null> {
     const response = await fetch(`${normalizeBase(this.baseUrl)}ordersCatalog`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(idempotencyKey ? {"Idempotency-Key": idempotencyKey} : {}) },
       body: JSON.stringify(payload),
     });
-    if (!response.ok) return null;
-    return (await response.json()) as { Id?: number; Message?: string } | null;
+    const result = await response.json();
+    if (!response.ok) throw new Error(result?.error || result?.message || "No se pudo registrar el pedido.");
+    return result as { Id?: number; Message?: string } | null;
   }
 
   async getVariantsByProductId(productId: number): Promise<StorefrontVariant[]> {

@@ -1,3 +1,5 @@
+import {isPastExpirationDate} from "../model/productExpiration";
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { posMoneyFormatter } from "../../../shared/config/posCurrency";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -63,8 +65,8 @@ const ACCEPTED_IMAGE_TYPES = new Set([
   "image/png",
   "image/webp",
 ]);
-const FREE_PRODUCT_LIMIT = 20;
-const START_PRODUCT_VARIANT_LIMIT = 2;
+const FREE_PRODUCT_LIMIT = 50;
+const START_PRODUCT_VARIANT_LIMIT = 10;
 const FREE_PRODUCT_PLAN_VALUES = new Set([
   "GRATUITO",
   "PRUEBA",
@@ -445,6 +447,7 @@ export const ProductsV2PosPage = () => {
   const [productLimitUpgrade, setProductLimitUpgrade] =
     useState<ProductLimitUpgradeState | null>(null);
   const [productPlanUnlockModal, setProductPlanUnlockModal] = useState<{
+    catalogAiPacks?: boolean;
     title: string;
     message: string;
     buttonText: string;
@@ -650,6 +653,10 @@ export const ProductsV2PosPage = () => {
 
   const openCatalogAiUpgradeModal = () => {
     const quotaReached = catalogAiImportQuota > 0;
+    if (quotaReached && (isStartPlan || normalizePlanValue(features.plan ?? productsLimit) === "PRO")) {
+      setProductPlanUnlockModal({catalogAiPacks: true, title: "Comprar lotes adicionales de IA", message: "Agrega productos a tu cuota mensual.", buttonText: "Ver paquetes"});
+      return;
+    }
     setProductPlanUnlockModal({
       title: quotaReached ? "Límite de importaciones alcanzado" : "Activa START",
       message: quotaReached
@@ -713,7 +720,7 @@ export const ProductsV2PosPage = () => {
   };
 
   const canAddProductVariants = (): boolean => {
-    if (isFreePlan) {
+    if (isFreePlan || normalizePlanValue(features.plan ?? productsLimit) === "ESSENTIAL") {
       openProductVariantUpgradeModal();
       return false;
     }
@@ -770,7 +777,7 @@ export const ProductsV2PosPage = () => {
 
     if (
       code !== "FREE_PRODUCT_LIMIT_REACHED" &&
-      !/plan gratuito permite hasta 20 productos/i.test(message)
+      !/plan gratuito permite hasta (?:20|50) productos/i.test(message)
     ) {
       return null;
     }
@@ -1321,6 +1328,11 @@ export const ProductsV2PosPage = () => {
     }
     setVariantWholesaleFormErrors({});
 
+    if (
+      variants.some(variant => isPastExpirationDate(variant.expDate)) &&
+      !window.confirm("El producto tiene variantes con una fecha de caducidad que ya pasó. ¿Deseas guardarlo de todos modos?")
+    ) return;
+
     const normalizedWholesalePrices =
       productWholesaleValidation.wholesalePrices;
     const primaryWholesalePrice = normalizedWholesalePrices[0] ?? null;
@@ -1644,8 +1656,17 @@ export const ProductsV2PosPage = () => {
     }
   };
 
-  const handleImageInput = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageInput = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
+    const input=event.target;
+    if(normalizePlanValue(features.plan ?? productsLimit)==='ESSENTIAL') {
+      try {
+        const response=await fetch(new URL('products/image-policy'+(editingId?'?productId='+editingId:''),API_BASE_URL).toString(),{headers:{Authorization:'Bearer '+token}});
+        if(!response.ok)throw new Error('No se pudo verificar el límite de imágenes.');
+        const policy=await response.json();
+        if(!policy.allowed){setError('Esencial permite imágenes solo en los primeros 500 productos. Puedes guardar este producto sin imagen.');input.value='';return;}
+      }catch{setError('No se pudo verificar el límite de imágenes. Intenta de nuevo.');input.value='';return;}
+    }
     const validFiles = files.filter((file) => {
       const validationError = validateImageFile(file);
       if (validationError) setError(validationError);
@@ -1660,7 +1681,7 @@ export const ProductsV2PosPage = () => {
       );
     }
     setSelectedImageFiles((current) => [...current, ...acceptedFiles]);
-    event.target.value = "";
+    input.value = "";
   };
 
   const removeVariant = (key: string) =>
@@ -1720,7 +1741,7 @@ export const ProductsV2PosPage = () => {
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
-    event.target.value = "";
+    input.value = "";
     if (!file) return;
 
     const validationError = validateImageFile(file);
@@ -2635,11 +2656,11 @@ export const ProductsV2PosPage = () => {
                       </div>
 
                       <div className="pos-v2-products__card-meta">
-                        <strong>
+                        {product.promotionPrice != null && product.promotionPrice > 0 && product.price != null && product.promotionPrice < product.price ? <span><del>{posMoneyFormatter.format(product.price)}</del> <strong>{posMoneyFormatter.format(product.promotionPrice)}</strong></span> : <strong>
                           {product.price == null
                             ? "--"
                             : posMoneyFormatter.format(product.price)}
-                        </strong>
+                        </strong>}
                         <small>Stock: {product.stock ?? "--"}</small>
                       </div>
                       {product.wholesalePrices.length > 0 ? (
@@ -2694,7 +2715,7 @@ export const ProductsV2PosPage = () => {
                             disabled={archivingId === product.id}
                           >
                             {archivingId === product.id
-                              ? "Eliminando..."
+                              ? <LoadingSkeleton variant="inline" label="Eliminando..." />
                               : "Eliminar"}
                           </button>
                         ) : (
@@ -2705,7 +2726,7 @@ export const ProductsV2PosPage = () => {
                             disabled={actionLoadingId === product.id}
                           >
                             {actionLoadingId === product.id
-                              ? "Procesando..."
+                              ? <LoadingSkeleton variant="inline" label="Procesando..." />
                               : "Restaurar"}
                           </button>
                         )}
@@ -2992,6 +3013,7 @@ export const ProductsV2PosPage = () => {
 
                 <label>
                   Fotos del producto
+                  {normalizePlanValue(features.plan ?? productsLimit)==='ESSENTIAL'&&<small className="pos-v2-products__hint">Esencial: imágenes solo en los primeros 500 productos. Los demás pueden venderse sin imagen.</small>}
                   <input
                     type="file"
                     accept="image/jpeg,image/jpg,image/png,image/webp"
@@ -3133,7 +3155,7 @@ export const ProductsV2PosPage = () => {
                         )}
                         <label className="pos-v2-products__variant-image-action">
                           {variant.imageUploading
-                            ? "Subiendo..."
+                            ? <LoadingSkeleton variant="inline" label="Subiendo..." />
                             : variant.Image
                               ? "Cambiar imagen"
                               : "Agregar imagen"}
@@ -3507,9 +3529,9 @@ export const ProductsV2PosPage = () => {
                     }
                   >
                     {saving
-                      ? "Guardando..."
+                      ? <LoadingSkeleton variant="inline" label="Guardando..." />
                       : variants.some((variant) => variant.imageUploading)
-                        ? "Subiendo imagen..."
+                        ? <LoadingSkeleton variant="inline" label="Subiendo imagen..." />
                         : editingId
                           ? "Guardar cambios"
                           : "Guardar producto"}
@@ -3628,9 +3650,12 @@ export const ProductsV2PosPage = () => {
           message={productPlanUnlockModal?.message}
           buttonText={productPlanUnlockModal?.buttonText}
           unlockFeature={productPlanUnlockModal?.unlockFeature}
+          minimumPlan={productPlanUnlockModal?.catalogAiPacks ? undefined : "START"}
+          catalogAiPacks={productPlanUnlockModal?.catalogAiPacks}
           onPaymentSuccess={() => {
             setProductPlanUnlockModal(null);
             void loadProducts(currentPage);
+            void refreshCatalogAiQuota();
           }}
         />
 

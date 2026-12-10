@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {couponBranchLabel} from "../../../rewards-management/model/RewardCoupon";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -168,7 +169,7 @@ const CouponClaimPage: React.FC = () => {
             className="rounded-2xl px-5 py-5 shadow-[0_14px_28px_rgba(0,0,0,0.22)] border"
             style={{ backgroundColor: theme.surface, color: theme.textPrimary, borderColor: theme.border }}
           >
-            {isLoading ? <p className="text-sm font-semibold">Cargando cupón...</p> : null}
+            {isLoading ? <p className="text-sm font-semibold"><LoadingSkeleton variant="cards" label="Cargando cupón..." /></p> : null}
 
             {errorMessage ? <p className="text-sm font-semibold text-red-500">{errorMessage}</p> : null}
 

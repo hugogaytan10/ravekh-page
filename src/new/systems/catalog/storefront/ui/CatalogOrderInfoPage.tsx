@@ -1,10 +1,11 @@
+import {LoadingSkeleton} from "../../../../core/ui/LoadingSkeleton";
 import { FiChevronDown, FiChevronRight } from "react-icons/fi";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getPosApiBaseUrl } from "../../../pos/shared/config/posEnv";
 import { CatalogStorefrontApi } from "../api/CatalogStorefrontApi";
 import { StorefrontCartItem } from "../model/CatalogStorefrontModels";
-import { getStripe } from "./stripeClient";
+import {createIdempotencyKey} from "../../../../core/api/FetchHttpClient";
 import { CatalogSocialFooter } from "./CatalogSocialFooter";
 import { formatCatalogPrice, getApplicableWholesaleTier, getEffectiveCatalogPriceForQuantity, normalizeWholesalePriceTiers } from "./catalogPrice";
 import "./CatalogOrderInfoPage.css";
@@ -31,6 +32,8 @@ type CatalogOrderPayload = Parameters<CatalogStorefrontApi["createCatalogOrder"]
 type PendingStripeCatalogOrder = {
   businessId: number;
   orderPayload: CatalogOrderPayload;
+  sessionId?: string;
+  idempotencyKey?: string;
 };
 
 const processingStripeOrderKeys = new Set<string>();
@@ -106,6 +109,7 @@ export const CatalogOrderInfoPage = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const normalizedPhone = phone.trim().replace(/[\s().-]/g, "").replace(/^\+/, "");
   const [deliveryMethod, setDeliveryMethod] = useState("domicilio");
   const [street, setStreet] = useState("");
   const [zipCode, setZipCode] = useState("");
@@ -115,6 +119,7 @@ export const CatalogOrderInfoPage = () => {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("efectivo");
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submitInFlightRef = useRef(false);
   const [cardEnabled, setCardEnabled] = useState(
     () => branchContext.isMain && Boolean(cachedCheckoutOptions?.businessConfig?.stripeAccountId && cachedCheckoutOptions.businessConfig.chargesEnabled),
   );
@@ -122,8 +127,12 @@ export const CatalogOrderInfoPage = () => {
     () => toShippingOptions(cachedCheckoutOptions?.shippingResponse),
   );
   const [checkoutOptionsLoading, setCheckoutOptionsLoading] = useState(!cachedCheckoutOptions);
+  const [checkoutOptionsFailed, setCheckoutOptionsFailed] = useState(false);
+  const [checkoutAttempt, setCheckoutAttempt] = useState(0);
   const [openSection, setOpenSection] = useState<OpenSection>("contact");
   const [stripeReturnHandled, setStripeReturnHandled] = useState(false);
+  const [stripeOrderError, setStripeOrderError] = useState(false);
+  const isStripeReturn = new URLSearchParams(window.location.search).get("stripe_checkout") === "success";
   const checkoutOptions = useMemo(
     () => usesSimplifiedCheckout
       ? { ...shippingOptions, ZipCode: false, City: false, State: false }
@@ -159,7 +168,11 @@ export const CatalogOrderInfoPage = () => {
     let cancelled = false;
 
     const run = async () => {
+      setCheckoutOptionsLoading(true);
+      setCheckoutOptionsFailed(false);
       if (!businessId) {
+        setCheckoutOptionsFailed(true);
+        setGeneralError("No encontramos el negocio del pedido.");
         setCheckoutOptionsLoading(false);
         return;
       }
@@ -176,6 +189,7 @@ export const CatalogOrderInfoPage = () => {
         setShippingOptions(toShippingOptions(shippingResponse));
       } catch {
         if (!cancelled) {
+          setCheckoutOptionsFailed(true);
           setGeneralError("No fue posible cargar las opciones del pedido.");
         }
       } finally {
@@ -187,7 +201,7 @@ export const CatalogOrderInfoPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [api, branchContext.isMain, businessId]);
+  }, [api, branchContext.isMain, businessId, checkoutAttempt]);
 
   useEffect(() => {
     if (!businessId || stripeReturnHandled) return;
@@ -196,7 +210,7 @@ export const CatalogOrderInfoPage = () => {
     const isStripeSuccess = params.get("stripe_checkout") === "success";
     if (!isStripeSuccess) return;
 
-    const stripeSessionId = params.get("session_id") || "without-session";
+    const stripeSessionId = params.get("session_id") || "";
     const processingKey = `${businessId}:${stripeSessionId}`;
     if (processingStripeOrderKeys.has(processingKey)) return;
 
@@ -204,30 +218,40 @@ export const CatalogOrderInfoPage = () => {
     setStripeReturnHandled(true);
 
     const completeStripeOrder = async () => {
+      submitInFlightRef.current = true;
       setSubmitting(true);
+      setStripeOrderError(false);
       setGeneralError(null);
 
       try {
         const pendingOrderKey = getPendingStripeCatalogOrderKey(businessId, branchContext.branchSlug);
         const pendingRaw = window.localStorage.getItem(pendingOrderKey);
-        window.localStorage.removeItem(pendingOrderKey);
         const pending = pendingRaw ? (JSON.parse(pendingRaw) as PendingStripeCatalogOrder) : null;
 
         if (!pending?.orderPayload || pending.businessId !== businessId) {
           throw new Error("No encontramos la información del pedido pagado con tarjeta.");
         }
 
-        const orderResult = await api.createCatalogOrder(pending.orderPayload);
+        if (!stripeSessionId || pending.sessionId && pending.sessionId !== stripeSessionId) {
+          throw new Error("La sesión de pago no corresponde al pedido pendiente.");
+        }
+        const orderResult = await api.createCatalogOrder(
+          {...pending.orderPayload, StripeCheckoutSessionId: stripeSessionId},
+          pending.idempotencyKey || `catalog-stripe-${stripeSessionId}`,
+        );
         if (!orderResult) {
-          throw new Error("El pago fue exitoso, pero no se pudo registrar el pedido en el servidor.");
+          throw new Error("No se pudo confirmar o registrar el pedido en el servidor. Inténtalo nuevamente.");
         }
 
+        window.localStorage.removeItem(pendingOrderKey);
         window.localStorage.removeItem(getCatalogCartKey(businessId, branchContext.branchSlug));
         navigate(buildCatalogPath(businessId, branchContext.branchSlug), { replace: true });
       } catch (e: any) {
-        setGeneralError(e?.message || "El pago fue exitoso, pero no se pudo registrar el pedido.");
+        setStripeOrderError(true);
+        setGeneralError(e?.message || "No se pudo registrar el pedido después del pago.");
       } finally {
         processingStripeOrderKeys.delete(processingKey);
+        submitInFlightRef.current = false;
         setSubmitting(false);
       }
     };
@@ -272,7 +296,7 @@ export const CatalogOrderInfoPage = () => {
       if (!name.trim()) nextErrors.name = "El nombre es obligatorio.";
       if (!phone.trim()) {
         nextErrors.phone = "El teléfono es obligatorio.";
-      } else if (!/^\d{7,15}$/.test(phone)) {
+      } else if (!/^\d{7,15}$/.test(normalizedPhone)) {
         nextErrors.phone = "El teléfono debe contener entre 7 y 15 dígitos.";
       }
     }
@@ -311,19 +335,20 @@ export const CatalogOrderInfoPage = () => {
   };
 
   const handleSubmit = async () => {
+    if (submitInFlightRef.current || checkoutOptionsLoading || checkoutOptionsFailed || isStripeReturn) return;
     if (!validate()) return;
-
-    const raw = window.localStorage.getItem(getCatalogCartKey(businessId, branchContext.branchSlug));
-    const cart = raw ? (JSON.parse(raw) as CartItem[]) : [];
-    if (!cart.length) {
-      setGeneralError("Tu carrito está vacío.");
-      return;
-    }
-
+    submitInFlightRef.current = true;
     setSubmitting(true);
     setGeneralError(null);
 
     try {
+      const raw = window.localStorage.getItem(getCatalogCartKey(businessId, branchContext.branchSlug));
+      const cart = raw ? (JSON.parse(raw) as CartItem[]) : [];
+      if (!Array.isArray(cart) || !cart.length) throw new Error("Tu carrito está vacío.");
+      const storePhone = (branchContext.phone || window.localStorage.getItem("telefono") || "").replace(/\D/g, "");
+      if (paymentMethod !== "tarjeta" && !storePhone) {
+        throw new Error("No encontramos el teléfono de la tienda para enviar el pedido por WhatsApp.");
+      }
       const orderPayload = {
         Order: {
           Name: checkoutOptions.ContactInformation ? name.trim() : "",
@@ -331,7 +356,7 @@ export const CatalogOrderInfoPage = () => {
           Delivery: deliveryMethod === "domicilio" ? 1 : 0,
           PaymentMethod: checkoutOptions.PaymentMetod ? paymentMethod : "",
           Address: buildAddress(),
-          PhoneNumber: checkoutOptions.ContactInformation ? phone.trim() : "",
+          PhoneNumber: checkoutOptions.ContactInformation ? normalizedPhone : "",
         },
         OrderDetails: cart.map((item) => {
           const { unitPrice, appliedWholesaleTier } = resolveCartPricing(item);
@@ -353,12 +378,9 @@ export const CatalogOrderInfoPage = () => {
         if (!branchContext.isMain) {
           throw new Error("El pago con tarjeta para esta sucursal se habilitará cuando el pedido de catálogo sea multi-sucursal en el backend.");
         }
-        const [stripeConfig, businessConfig] = await Promise.all([
-          api.getStripeConfig(),
-          api.getBusinessCheckoutConfig(String(businessId)),
-        ]);
+        const businessConfig = await api.getBusinessCheckoutConfig(String(businessId));
 
-        if (!stripeConfig?.publishableKey || !businessConfig?.stripeAccountId || !businessConfig.chargesEnabled) {
+        if (!businessConfig?.stripeAccountId || !businessConfig.chargesEnabled) {
           throw new Error("El negocio no tiene pago con tarjeta disponible.");
         }
 
@@ -371,7 +393,7 @@ export const CatalogOrderInfoPage = () => {
             },
             quantity: item.quantity,
           })),
-          ui_mode: "embedded",
+          ui_mode: "hosted",
           return_url: `${window.location.origin}/catalogo/pedido-info?stripe_checkout=success&session_id={CHECKOUT_SESSION_ID}`,
           connectedAccountId: businessConfig.stripeAccountId,
           businessId,
@@ -383,21 +405,16 @@ export const CatalogOrderInfoPage = () => {
           },
         });
 
-        if (!session?.sessionId) {
+        if (!session?.sessionId || !session.checkoutUrl) {
           throw new Error(session?.message || "No se pudo iniciar el pago con Stripe.");
         }
 
         window.localStorage.setItem(
           getPendingStripeCatalogOrderKey(businessId, branchContext.branchSlug),
-          JSON.stringify({ businessId, orderPayload } satisfies PendingStripeCatalogOrder),
+          JSON.stringify({ businessId, orderPayload, sessionId: session.sessionId, idempotencyKey: `catalog-stripe-${session.sessionId}` } satisfies PendingStripeCatalogOrder),
         );
 
-        const stripe = await getStripe(stripeConfig.publishableKey);
-        const result = await stripe.redirectToCheckout({ sessionId: session.sessionId });
-        if (result?.error?.message) {
-          window.localStorage.removeItem(getPendingStripeCatalogOrderKey(businessId, branchContext.branchSlug));
-          throw new Error(result.error.message);
-        }
+        window.location.assign(session.checkoutUrl);
 
         return;
       }
@@ -406,13 +423,20 @@ export const CatalogOrderInfoPage = () => {
       // Por seguridad sólo registramos ahí los pedidos de la sucursal principal. Las sucursales
       // secundarias continúan el pedido por WhatsApp hasta que orders_catalog sea branch-aware.
       if (branchContext.isMain) {
-        const orderResult = await api.createCatalogOrder(orderPayload);
+        const attemptKey = getCatalogCartKey(businessId, branchContext.branchSlug) + ":attempt";
+        const payloadText = JSON.stringify(orderPayload);
+        let attempt: {payload: string; key: string} | null = null;
+        try { attempt = JSON.parse(window.localStorage.getItem(attemptKey) || "null"); } catch { /* Old invalid attempt is replaced below. */ }
+        if (attempt?.payload !== payloadText || !attempt.key) {
+          attempt = {payload: payloadText, key: createIdempotencyKey()};
+          window.localStorage.setItem(attemptKey, JSON.stringify(attempt));
+        }
+        const orderResult = await api.createCatalogOrder(orderPayload, attempt.key);
         if (!orderResult) {
           throw new Error("No se pudo registrar el pedido en el servidor.");
         }
       }
 
-      const storePhone = (branchContext.phone || window.localStorage.getItem("telefono") || "").replace(/\D/g, "");
       const lines = cart.map(buildWhatsAppProductLine);
       const message = [
         `Hola ${storeName}, quiero hacer mi pedido:`,
@@ -428,17 +452,15 @@ export const CatalogOrderInfoPage = () => {
         .filter(Boolean)
         .join("\n");
 
-      if (!storePhone) {
-        throw new Error("No encontramos el teléfono de la tienda para enviar el pedido por WhatsApp.");
-      }
-
       const whatsappUrl = `https://wa.me/${storePhone}?text=${encodeURIComponent(message)}`;
       window.location.href = whatsappUrl;
       window.localStorage.removeItem(getCatalogCartKey(businessId, branchContext.branchSlug));
+      window.localStorage.removeItem(getCatalogCartKey(businessId, branchContext.branchSlug) + ":attempt");
       navigate(buildCatalogPath(businessId, branchContext.branchSlug));
     } catch (e: any) {
       setGeneralError(e?.message || "No se pudo preparar el pedido.");
     } finally {
+      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   };
@@ -452,8 +474,10 @@ export const CatalogOrderInfoPage = () => {
 
       <section className="catalog-v2-order-info__content">
         <h2>Información del pedido</h2>
-        {generalError ? <p className="catalog-v2-order-info__error">{generalError}</p> : null}
-        {checkoutOptionsLoading ? <p>Preparando las opciones del pedido…</p> : null}
+        {generalError ? <p className="catalog-v2-order-info__error" role="alert">{generalError}</p> : null}
+        {checkoutOptionsFailed && <button type="button" onClick={() => {setGeneralError(null); setCheckoutAttempt(value => value + 1);}}>Reintentar carga de opciones</button>}
+        {stripeOrderError && <button type="button" disabled={submitting} onClick={() => {setStripeOrderError(false); setStripeReturnHandled(false);}}>Reintentar registro del pedido</button>}
+        {checkoutOptionsLoading ? <p><LoadingSkeleton variant="form" label="Preparando las opciones del pedido…" /></p> : null}
 
         {!checkoutOptionsLoading && checkoutOptions.ContactInformation ? (
           <article className="card open">
@@ -474,7 +498,7 @@ export const CatalogOrderInfoPage = () => {
                   </label>
                 ) : null}
                 <label className="full" ref={fieldRefs.phone}>Teléfono móvil
-                  <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Introduce tu teléfono" />
+                  <input type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Introduce tu teléfono" />
                   {errors.phone ? <small>{errors.phone}</small> : null}
                 </label>
               </div>
@@ -570,8 +594,8 @@ export const CatalogOrderInfoPage = () => {
           </article>
         ) : null}
 
-        <button type="button" className="submit" onClick={handleSubmit} disabled={submitting || checkoutOptionsLoading}>
-          {submitting ? "Procesando..." : "Preparar pedido"}
+        <button type="button" className="submit" onClick={handleSubmit} disabled={submitting || checkoutOptionsLoading || checkoutOptionsFailed || isStripeReturn}>
+          {submitting ? <LoadingSkeleton variant="inline" label="Procesando..." /> : "Preparar pedido"}
         </button>
       </section>
       <CatalogSocialFooter businessId={businessId} />

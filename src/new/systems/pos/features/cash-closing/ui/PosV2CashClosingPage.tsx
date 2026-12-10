@@ -1,3 +1,5 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
+import {readActivePosBranchId, onPosBranchUpdated} from "../../../shared/config/posBranch";
 import { readPosCurrency, resolvePosCurrency } from "../../../shared/config/posCurrency";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { cashClosingCsv } from "../model/CashClosing";
@@ -26,10 +28,15 @@ export const PosV2CashClosingPage = () => {
   const canManageClosings = role === "admin" || role === "manager";
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>(() => (session.employeeId > 0 ? String(session.employeeId) : ""));
   const [employees, setEmployees] = useState<EmployeeSummary[]>([]);
+  const [showDeletedEmployees, setShowDeletedEmployees] = useState(false);
+  const visibleEmployees = employees.filter(employee => employee.active !== showDeletedEmployees);
   const [recentClosings, setRecentClosings] = useState<ClosingView[]>([]);
   const [currentTotal, setCurrentTotal] = useState(0);
   const [currentCurrency, setCurrentCurrency] = useState(() => readPosCurrency().code as string);
   const requestSequence = useRef(0);
+  const savingRef = useRef(false);
+  const [activeBranchId, setActiveBranchId] = useState(readActivePosBranchId);
+  useEffect(() => onPosBranchUpdated(branch => setActiveBranchId(branch.id)), []);
   const moneyFormatter = new Intl.NumberFormat("es-MX", { style: "currency", currency: resolvePosCurrency(currentCurrency).iso });
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -75,7 +82,7 @@ export const PosV2CashClosingPage = () => {
     });
   };
 
-  const refreshData = async (requestedEmployeeId = Number(selectedEmployeeId), listedEmployees?: EmployeeSummary[]) => {
+  const refreshData = async (requestedEmployeeId = Number(selectedEmployeeId), listedEmployees?: EmployeeSummary[], showDeleted = showDeletedEmployees) => {
     if (!hasSession) {
       setError("No hay sesión activa para consultar corte de caja.");
       return;
@@ -89,12 +96,15 @@ export const PosV2CashClosingPage = () => {
       if (canManageClosings) {
         const loadedEmployees = listedEmployees ?? await page.listEmployees(session.businessId, session.token);
         setEmployees(loadedEmployees);
-        employeeId = loadedEmployees.find(employee => employee.id === requestedEmployeeId)?.id
-          ?? loadedEmployees[0]?.id ?? 0;
+        const selectableEmployees = loadedEmployees.filter(employee => employee.active !== showDeleted);
+        employeeId = selectableEmployees.find(employee => employee.id === requestedEmployeeId)?.id
+          ?? selectableEmployees[0]?.id ?? 0;
       }
 
       if (!Number.isSafeInteger(employeeId) || employeeId <= 0) {
-        setError("No encontramos un empleado para consultar cortes.");
+        requestSequence.current++;
+        setSelectedEmployeeId("");
+        setError(showDeleted ? "No hay empleados eliminados para consultar." : "No hay empleados activos para consultar.");
         setCurrentTotal(0);
         setRecentClosings([]);
         return;
@@ -114,7 +124,7 @@ export const PosV2CashClosingPage = () => {
   useEffect(() => {
     if (hasSession) void refreshData();
     return () => { requestSequence.current++; };
-  }, [hasSession]);
+  }, [hasSession, activeBranchId]);
 
   useEffect(() => {
     if (!toast) return;
@@ -124,6 +134,8 @@ export const PosV2CashClosingPage = () => {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (savingRef.current || loading) return;
+    const branchAtStart = readActivePosBranchId();
 
     if (!canManageClosings) {
       setError("Tu cuenta no tiene permiso para confirmar el corte de caja.");
@@ -131,7 +143,7 @@ export const PosV2CashClosingPage = () => {
     }
 
     const employeeId = Number(selectedEmployeeId);
-    if (!employees.some(employee => employee.id === employeeId)) {
+    if (!visibleEmployees.some(employee => employee.id === employeeId)) {
       setError("Selecciona un empleado válido para registrar el corte.");
       return;
     }
@@ -141,12 +153,15 @@ export const PosV2CashClosingPage = () => {
       return;
     }
 
+    savingRef.current = true;
+    try {
     await runWithPlanAccess("cashClosing.create", async () => {
       setSaving(true);
       setError(null);
 
       try {
         const preview = await page.loadCurrentPreview(employeeId, session.token);
+        if (readActivePosBranchId() !== branchAtStart) throw new Error("La sucursal cambió. Vuelve a consultar el corte.");
         const normalizedTotal = preview.total;
         if (!Number.isFinite(normalizedTotal) || normalizedTotal <= 0) {
           setCurrentTotal(0);
@@ -154,6 +169,7 @@ export const PosV2CashClosingPage = () => {
           return;
         }
         await page.register({ employeeId }, session.token);
+        if (readActivePosBranchId() !== branchAtStart) return;
         setToast(`Corte registrado por ${new Intl.NumberFormat("es-MX", { style: "currency", currency: resolvePosCurrency(preview.currency).iso }).format(normalizedTotal)}.`);
         await refreshEmployeeData(employeeId, session.token);
       } catch (cause) {
@@ -162,6 +178,11 @@ export const PosV2CashClosingPage = () => {
         setSaving(false);
       }
     });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo comprobar el permiso para registrar el corte.");
+    } finally {
+      savingRef.current = false;
+    }
   };
 
   return (
@@ -186,12 +207,20 @@ export const PosV2CashClosingPage = () => {
         {canManageClosings && (
           <section className="pos-v2-cash-closing__card">
             <h3>Registrar corte</h3>
+            <label className="pos-v2-cash-closing__archive-toggle">
+              <input type="checkbox" checked={showDeletedEmployees} disabled={loading || saving || checkingPlanAccess} onChange={event => {
+                const showDeleted = event.target.checked;
+                setShowDeletedEmployees(showDeleted);
+                void refreshData(Number(selectedEmployeeId), employees, showDeleted);
+              }} />
+              Ver empleados eliminados (historial y cortes pendientes)
+            </label>
             <form onSubmit={handleSubmit} className="pos-v2-cash-closing__form">
               <label>
                 Empleado
-                <select value={selectedEmployeeId} onChange={event => void refreshData(Number(event.target.value), employees)} disabled={loading || saving || checkingPlanAccess || employees.length === 0}>
+                <select value={selectedEmployeeId} onChange={event => void refreshData(Number(event.target.value), employees)} disabled={loading || saving || checkingPlanAccess || visibleEmployees.length === 0}>
                   <option value="" disabled>Selecciona...</option>
-                  {employees.map((employee) => (
+                  {visibleEmployees.map((employee) => (
                     <option key={employee.id} value={String(employee.id)}>{employee.fullName}{employee.active ? "" : " (dado de baja)"}</option>
                     ))}
                 </select>
@@ -199,7 +228,7 @@ export const PosV2CashClosingPage = () => {
               <p className="pos-v2-cash-closing__hint">
                 Total para el corte actual: <strong>{moneyFormatter.format(currentTotal)}</strong>
               </p>
-              <button type="submit" disabled={saving || loading || checkingPlanAccess || !hasSalesToClose}>{saving ? "Guardando..." : checkingPlanAccess ? "Validando plan..." : "Confirmar corte"}</button>
+              <button type="submit" disabled={saving || loading || checkingPlanAccess || !hasSalesToClose}>{saving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : checkingPlanAccess ? <LoadingSkeleton variant="inline" label="Validando plan..." /> : "Confirmar corte"}</button>
             </form>
           </section>
         )}
@@ -207,7 +236,7 @@ export const PosV2CashClosingPage = () => {
         <section className="pos-v2-cash-closing__grid">
           <article className="pos-v2-cash-closing__card">
             <h3>Total actual para cierre</h3>
-            {loading ? <p>Cargando resumen...</p> : null}
+            {loading ? <p><LoadingSkeleton variant="chart" label="Cargando resumen..." /></p> : null}
             {!loading ? (
               <div className="pos-v2-cash-closing__current">
                 {canManageClosings && <p><strong>Empleado:</strong> {employees.find(employee => String(employee.id) === selectedEmployeeId)?.fullName ?? "Sin seleccionar"}</p>}

@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { OnlineStoreTools } from "./OnlineStoreTools";
 import { posMoneyFormatter } from "../../../shared/config/posCurrency";
 import { useEffect, useMemo, useState } from "react";
@@ -224,7 +225,7 @@ export const PosV2OnlineOrdersPage = () => {
             <p>Revisa y actualiza el estado de tus pedidos.</p>
           </div>
           <button type="button" onClick={loadOrders} disabled={loading}>
-            {loading ? "Actualizando..." : "Actualizar"}
+            {loading ? <LoadingSkeleton variant="inline" label="Actualizando..." /> : "Actualizar"}
           </button>
         </header>
 
@@ -297,7 +298,7 @@ export const PosV2OnlineOrdersPage = () => {
         {(selectedOrder || detailLoading) ? (
           <section className="pos-v2-online-orders__modal" role="dialog" aria-modal="true" aria-label="Detalle de pedido online" onClick={() => setSelectedOrder(null)}>
             <article className="is-sheet" onClick={(event) => event.stopPropagation()}>
-              {detailLoading ? <p>Cargando detalle...</p> : null}
+              {detailLoading ? <p><LoadingSkeleton variant="detail" label="Cargando detalle..." /></p> : null}
               {selectedOrder ? (
                 <>
                   <header>
@@ -310,7 +311,7 @@ export const PosV2OnlineOrdersPage = () => {
                   <p><strong>Dirección:</strong> {selectedOrder.address || "No disponible"}</p>
                   <p><strong>Método de pago:</strong> {selectedOrder.paymentMethod || "No disponible"}</p>
                   <p><strong>Tipo de entrega:</strong> {selectedOrder.deliveryMethod || "No disponible"}</p>
-                  <p><strong>Total:</strong> {formatCurrency(selectedOrder.total)}</p>
+                  {selectedOrder.deliveryMethod==="Entrega a domicilio"&&<p><strong>Envío:</strong> {formatCurrency(selectedOrder.shippingCost)}</p>}<p><strong>Total:</strong> {formatCurrency(selectedOrder.total)}</p>
                   <section className="pos-v2-online-orders__items">
                     <h4>Items del pedido</h4>
                     {summarizeItems(selectedOrder.items).length > 0 ? (
@@ -365,7 +366,7 @@ export const PosV2OnlineOrdersPage = () => {
               <p><strong>Dirección:</strong> {printingOrder.address || "No disponible"}</p>
               <p><strong>Método de pago:</strong> {printingOrder.paymentMethod || "No disponible"}</p>
               <p><strong>Tipo de entrega:</strong> {printingOrder.deliveryMethod || "No disponible"}</p>
-              <p><strong>Total:</strong> {formatCurrency(printingOrder.total)}</p>
+              {printingOrder.deliveryMethod==="Entrega a domicilio"&&<p><strong>Envío:</strong> {formatCurrency(printingOrder.shippingCost)}</p>}<p><strong>Total:</strong> {formatCurrency(printingOrder.total)}</p>
             </div>
             <div className="print-card">
               <h2>Productos</h2>

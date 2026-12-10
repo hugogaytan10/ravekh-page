@@ -96,6 +96,11 @@ export const resolvePosOperatorRole = (token: string): PosOperatorRole => {
   return normalizeRole(payload.role ?? payload.Role ?? payload.typeUser ?? payload.TypeUser);
 };
 
+export const getPosAttendanceRole = (token: string): string | null => {
+  const role = String(decodeJwtPayload(token)?.role ?? "").toUpperCase();
+  return ["ADMINISTRADOR", "GERENTE", "AYUDANTE", "EMPLEADO"].includes(role) ? role : null;
+};
+
 export const isSalesOnlyOperator = (token: string): boolean => resolvePosOperatorRole(token) === "staff";
 
 export const storePendingPosUpgradeContext = ({ token, businessId }: PosPendingUpgradeContext): void => {

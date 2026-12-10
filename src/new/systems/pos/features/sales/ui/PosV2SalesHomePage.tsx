@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {authenticatedFetch as fetch} from '../../../../../core/api/sessionFetch';
 import { shareSaleTicket, type CompletedSale, type CompletedSaleLine } from "./saleTicket";
 import {isVariantAvailableForSale} from "../model/variantAvailability";
@@ -51,13 +52,14 @@ import {
 
 const ALL_PRODUCTS_SEARCH_DEBOUNCE_MS = 450;
 const FREE_PLAN_ORDER_LIMIT_CODE = "FREE_PLAN_ORDER_LIMIT_REACHED";
-const FREE_PLAN_SALES_LIMIT = 50;
+const FREE_PLAN_SALES_LIMIT = 100;
 const POS_UPGRADE_PLAN_PATH = "/upgrade-plan";
 
 type SaleItemVm = {
   id: number;
   name: string;
   price: number;
+  originalPrice?: number;
   stock: number | null;
   categoryId: number | null;
   category: string;
@@ -359,6 +361,8 @@ export const PosV2SalesHomePage = () => {
   useEffect(()=>onPosBranchUpdated(branch=>{
     setTableBranchId(branch.id);setTableZones([]);setTables([]);setTablesByZone({});
     setSelectedTableZoneId('');setSelectedTableId('');
+    productSelectionContextRef.current += 1;
+    setVariantSelection(null);setVariantModalError(null);setExtrasCache({});
   }),[]);
   const [completedSale, setCompletedSale] = useState<CompletedSale | null>(
     null,
@@ -416,6 +420,7 @@ export const PosV2SalesHomePage = () => {
   const [variantModalError, setVariantModalError] = useState<string | null>(
     null,
   );
+  const productSelectionContextRef = useRef(0);
   const activeTableDraftRef = useRef("");
   const loadingTableDraftRef = useRef(false);
   const skippingDraftSyncRef = useRef(false);
@@ -432,6 +437,7 @@ export const PosV2SalesHomePage = () => {
     id: number;
     name: string;
     price: number;
+    promotionPrice?: number | null;
     stock: number | null;
     categoryId: number | null;
     categoryName: string | null;
@@ -450,7 +456,8 @@ export const PosV2SalesHomePage = () => {
   }): SaleItemVm => ({
     id: item.id,
     name: item.name,
-    price: item.price,
+    price: item.promotionPrice ?? item.price,
+    originalPrice: item.promotionPrice ? item.price : undefined,
     stock: item.stock,
     categoryId: item.categoryId,
     category: item.categoryName?.trim() || "General",
@@ -510,7 +517,7 @@ export const PosV2SalesHomePage = () => {
     return (
       code === FREE_PLAN_ORDER_LIMIT_CODE ||
       (message.includes("plan gratuito") &&
-        message.includes("50") &&
+        (message.includes("50") || message.includes("100")) &&
         message.includes("venta"))
     );
   };
@@ -1372,7 +1379,7 @@ export const PosV2SalesHomePage = () => {
 
     const { token } = getCurrentSession();
     if (!token) {
-      return null;
+      throw new Error("Inicia sesión nuevamente para consultar las opciones del producto.");
     }
 
     try {
@@ -1387,7 +1394,7 @@ export const PosV2SalesHomePage = () => {
         throw new Error("No se pudieron cargar extras.");
       }
 
-      const data = (await response.json().catch(() => null)) as {
+      const data = (await response.json()) as {
         COLOR?: unknown;
         TALLA?: unknown;
       } | null;
@@ -1425,8 +1432,7 @@ export const PosV2SalesHomePage = () => {
       setExtrasCache((current) => ({ ...current, [productId]: sanitized }));
       return sanitized;
     } catch {
-      setExtrasCache((current) => ({ ...current, [productId]: null }));
-      return null;
+      throw new Error("No se pudieron cargar las tallas del producto. Inténtalo nuevamente.");
     }
   };
 
@@ -1435,7 +1441,7 @@ export const PosV2SalesHomePage = () => {
   ): Promise<SaleVariantVm[]> => {
     const { token } = getCurrentSession();
     if (!token) {
-      return product.variants;
+      throw new Error("Inicia sesión nuevamente para consultar las opciones del producto.");
     }
 
     try {
@@ -1450,7 +1456,7 @@ export const PosV2SalesHomePage = () => {
         throw new Error("No se pudieron cargar variantes.");
       }
 
-      const payload = (await response.json().catch(() => [])) as
+      const payload = (await response.json()) as
         | VariantApiResponse[]
         | { data?: VariantApiResponse[] }
         | null;
@@ -1459,8 +1465,8 @@ export const PosV2SalesHomePage = () => {
         .filter(isVariantAvailableForSale)
         .map((variant) => ({
             id:
-              typeof variant.Id === "number" && Number.isFinite(variant.Id)
-                ? variant.Id
+              Number.isSafeInteger(Number(variant.Id)) && Number(variant.Id) > 0
+                ? Number(variant.Id)
                 : null,
             description: (variant.Description ?? "").trim() || "Variante",
             color: variant.Color?.trim() || null,
@@ -1482,7 +1488,7 @@ export const PosV2SalesHomePage = () => {
 
       return normalized;
     } catch {
-      return [];
+      throw new Error("No se pudieron cargar las variantes del producto. Inténtalo nuevamente.");
     }
   };
 
@@ -1557,69 +1563,76 @@ export const PosV2SalesHomePage = () => {
   };
 
   const addToCart = async (product: SaleItemVm) => {
-    const variants = await loadProductVariants(product);
-    const extras = await loadProductExtras(product.id);
-    const hasExtraSize = (extras?.TALLA.length ?? 0) > 0;
-    const hasBaseStock = product.stock === null || product.stock > 0;
-    const hasVariants = variants.length > 0;
+    const selectionContext = productSelectionContextRef.current;
+    try {
+      const variants = await loadProductVariants(product);
+      const extras = await loadProductExtras(product.id);
+      if (selectionContext !== productSelectionContextRef.current) return;
+      const hasExtraSize = (extras?.TALLA.length ?? 0) > 0;
+      const hasBaseStock = product.stock === null || product.stock > 0;
+      const hasVariants = variants.length > 0;
 
-    if (!hasVariants && !hasExtraSize) {
-      if (!hasBaseStock) {
-        setValidationError("Este producto no tiene stock disponible.");
+      if (!hasVariants && !hasExtraSize) {
+        if (!hasBaseStock) {
+          setValidationError("Este producto no tiene stock disponible.");
+          return;
+        }
+        addToCartEntry(product, null);
         return;
       }
-      addToCartEntry(product, null);
-      return;
-    }
 
-    const availableVariants = variants.filter(
-      (variant) =>
-        (variant.stock === null || variant.stock > 0) && variant.id !== null,
-    );
-    if (!availableVariants.length && !hasBaseStock) {
-      setValidationError(
-        "Este producto no tiene stock disponible ni en base ni en variantes.",
+      const availableVariants = variants.filter(
+        (variant) =>
+          (variant.stock === null || variant.stock > 0) && variant.id !== null,
       );
-      return;
-    }
+      if (!availableVariants.length && !hasBaseStock) {
+        setValidationError(
+          "Este producto no tiene stock disponible ni en base ni en variantes.",
+        );
+        return;
+      }
 
-    const modalVariants = hasBaseStock
-      ? [
-          {
-            id: null,
-            description: product.name,
-            color: product.color ?? null,
-            size: null,
-            price: product.price,
-            stock: product.stock,
-          },
-          ...availableVariants,
-        ]
-      : availableVariants;
+      const modalVariants = hasBaseStock
+        ? [
+            {
+              id: null,
+              description: product.name,
+              color: product.color ?? null,
+              size: null,
+              price: product.price,
+              stock: product.stock,
+            },
+            ...availableVariants,
+          ]
+        : availableVariants;
 
-    if (modalVariants.length === 1 && !hasExtraSize) {
-      addToCartEntry(
+      if (modalVariants.length === 1 && !hasExtraSize) {
+        addToCartEntry(
+          product,
+          modalVariants[0].id === null ? null : modalVariants[0],
+        );
+        return;
+      }
+
+      setVariantSelection({
         product,
-        modalVariants[0].id === null ? null : modalVariants[0],
-      );
-      return;
+        variants: modalVariants,
+        extras,
+        selectedVariantKeys: [],
+        selectedSizeId: null,
+        quantities: modalVariants.reduce<Record<string, number>>(
+          (accumulator, variant) => {
+            accumulator[toCartKey(product.id, variant.id)] = 1;
+            return accumulator;
+          },
+          {},
+        ),
+      });
+      setVariantModalError(null);
+    } catch (error) {
+      if (selectionContext !== productSelectionContextRef.current) return;
+      setValidationError(error instanceof Error ? error.message : "No se pudieron consultar las opciones del producto. Inténtalo nuevamente.");
     }
-
-    setVariantSelection({
-      product,
-      variants: modalVariants,
-      extras,
-      selectedVariantKeys: [],
-      selectedSizeId: null,
-      quantities: modalVariants.reduce<Record<string, number>>(
-        (accumulator, variant) => {
-          accumulator[toCartKey(product.id, variant.id)] = 1;
-          return accumulator;
-        },
-        {},
-      ),
-    });
-    setVariantModalError(null);
   };
 
   const setQuantity = (cartKey: string, quantity: number) => {
@@ -2262,6 +2275,8 @@ export const PosV2SalesHomePage = () => {
     );
   };
 
+  const hasSelectableVariants = variantSelection?.variants.some(variant => variant.id !== null) ?? false;
+
   return (
     <PosV2Shell title="Ravekh">
       <section className="pos-v2-sales-home pos-v2-sales-layout">
@@ -2358,7 +2373,7 @@ export const PosV2SalesHomePage = () => {
           </div>
 
           {loadingProducts ? (
-            <p className="pos-v2-sales-home__empty">Cargando productos…</p>
+            <p className="pos-v2-sales-home__empty"><LoadingSkeleton variant="cards" label="Cargando productos…" /></p>
           ) : null}
 
           {productsError ? (
@@ -2419,6 +2434,7 @@ export const PosV2SalesHomePage = () => {
                     ) : null}
                   </div>
                   <div className="pos-v2-sales-home__product-side">
+                    {product.originalPrice !== undefined ? <del className="pos-v2-sales-home__original-price">{posMoneyFormatter.format(product.originalPrice)}</del> : null}
                     <strong>{posMoneyFormatter.format(product.price)}</strong>
                     <button
                       type="button"
@@ -2941,7 +2957,7 @@ export const PosV2SalesHomePage = () => {
           className="pos-v2-sales-home__variant-modal"
           role="dialog"
           aria-modal="true"
-          aria-label="Seleccionar variante"
+          aria-label={hasSelectableVariants ? "Seleccionar variante" : "Seleccionar talla"}
           onClick={() => setVariantSelection(null)}
         >
           <article
@@ -2951,14 +2967,15 @@ export const PosV2SalesHomePage = () => {
             <header>
               <h3>{variantSelection.product.name}</h3>
               <p>
-                Selecciona variante y extras para enviar la venta con el detalle
-                correcto.
+                {hasSelectableVariants
+                  ? "Selecciona la presentación y cantidad que deseas agregar."
+                  : "Selecciona la talla y cantidad que deseas agregar."}
               </p>
             </header>
 
             <div className="pos-v2-sales-home__variant-summary">
               <span>
-                {variantSelection.variants.length} opciones de variante
+                {hasSelectableVariants ? `${variantSelection.variants.length} opciones de presentación` : "Producto con tallas"}
               </span>
               <span>El color se toma del producto/variante</span>
               <span>
@@ -3000,12 +3017,12 @@ export const PosV2SalesHomePage = () => {
             ) : null}
 
             <p className="pos-v2-sales-home__variant-section-label">
-              Variantes disponibles
+              {hasSelectableVariants ? "Variantes disponibles" : "Producto"}
             </p>
             <div
               className="pos-v2-sales-home__variant-options"
               role="radiogroup"
-              aria-label="Variantes disponibles"
+              aria-label={hasSelectableVariants ? "Variantes disponibles" : "Producto"}
             >
               {variantSelection.variants.length > 0 ? (
                 variantSelection.variants.map((variant) => {
@@ -3038,7 +3055,7 @@ export const PosV2SalesHomePage = () => {
                         onChange={() => {
                           toggleVariantSelection(optionKey);
                         }}
-                        aria-label={`Seleccionar variante ${variant.description || "Variante"}`}
+                        aria-label={`Seleccionar ${variant.id === null ? "producto" : "variante"} ${variant.description || variantSelection.product.name}`}
                       />
                       <button
                         type="button"

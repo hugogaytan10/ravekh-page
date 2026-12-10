@@ -1,3 +1,4 @@
+import {isCatalogBusinessId, readCatalogBranchContext, buildCatalogPath} from "../systems/catalog/storefront/ui/catalogBranchContext";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { LandingPageRavekhPage } from "../systems/landing-ravekh/pages/LandingRavekhPage";
@@ -28,8 +29,17 @@ const V2CatalogRedirect = () => {
 
 const LegacyCategoryRedirect = () => {
   const { idCategoria } = useParams<{ idCategoria: string }>();
-  const search = idCategoria ? `?category=${encodeURIComponent(idCategoria)}` : "";
-  return <Navigate to={`/catalogo/0${search}`} replace />;
+  const location = useLocation();
+  const context = readCatalogBranchContext();
+  const categoryId = Number(idCategoria);
+  if (!isCatalogBusinessId(context.businessId)) {
+    return <p role="alert">Abre el catálogo del negocio para consultar esta categoría.</p>;
+  }
+  if (!Number.isSafeInteger(categoryId) || categoryId <= 0) {
+    return <p role="alert">No encontramos la categoría solicitada.</p>;
+  }
+  const catalogPath = buildCatalogPath(context.businessId, context.branchSlug);
+  return <Navigate to={`${catalogPath}/categoria/${categoryId}${location.search}${location.hash}`} replace />;
 };
 
 const LEGACY_LOYALTY_PATH_SEGMENTS: Array<[string, string]> = [
@@ -67,7 +77,7 @@ const LoyaltyLegacyRedirect = () => {
   const location = useLocation();
   const translatedPath = normalizeLegacyLoyaltyPath(location.pathname);
   const targetPath = translatedPath.length > 0 ? `/coupons/${translatedPath}` : "/coupons";
-  return <Navigate to={`${targetPath}${location.search}`} replace />;
+  return <Navigate to={`${targetPath}${location.search}${location.hash}`} replace />;
 };
 
 const RouteSeo = () => {
@@ -230,7 +240,7 @@ export const NewAppRoutes = () => {
         <Route path="/catalogo/:Id/:branchSlug/categoria/:categoryId" element={<CatalogStorefrontPage />} />
         <Route path="/catalogo/:Id/categoria/:categoryId" element={<CatalogStorefrontPage />} />
         <Route path="/catalogo/:Id" element={<CatalogStorefrontPage />} />
-        <Route path="/catalogo/producto/:productId/:phone" element={<CatalogProductDetailPage />} />
+        <Route path="/catalogo/producto/:productId/:phone?" element={<CatalogProductDetailPage />} />
         <Route path="/catalogo/pedido" element={<CatalogCartPage />} />
         <Route path="/catalogo/pedido-info" element={<CatalogOrderInfoPage />} />
         <Route path="/coupons/*" element={<LoyaltyCustomerRoutes />} />

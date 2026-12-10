@@ -1,12 +1,28 @@
+import {LoadingSkeleton} from "../../../../core/ui/LoadingSkeleton";
+import {useNavigate} from 'react-router-dom';
+import {POS_V2_PATHS} from '../../routing/PosV2Paths';
+import {clearPosSessionSnapshot} from '../config/posSession';
+import {OFFICIAL_MONTHLY_PRICES,PLAN_DETAILS,PRO_CRM_BENEFIT,type OfficialPaidPlan} from '../config/posPlanDetails';
+export {OFFICIAL_MONTHLY_PRICES} from '../config/posPlanDetails';
 import {authenticatedFetch as fetch} from '../../../../core/api/sessionFetch';
 import { FormEvent, useEffect, useRef, useState } from "react";
+import {usePosCrmVisibility} from '../hooks/usePosCrmVisibility';
 import { emitPosBusinessUpdated } from "../config/posBusinessEvents";
+import { hasRequiredPlan, type PosPlan } from "../config/posPlanAccess";
 import { getPosApiBaseUrl } from "../config/posEnv";
 import { clearPendingPosUpgradeContext, readPendingPosUpgradeContext, readPosSessionSnapshot } from "../config/posSession";
+import essentialIcon from '../../../../../assets/plans/free.svg';
+import startIcon from '../../../../../assets/plans/start.svg';
+import proIcon from '../../../../../assets/plans/pro.svg';
 import "./FeatureUnlockModal.css";
+const PLAN_PRESENTATION = {
+  ESSENTIAL: {icon: essentialIcon, description: 'Lo esencial para vender sin límites.'},
+  START: {icon: startIcon, description: 'Más herramientas para tu día a día.'},
+  PRO: {icon: proIcon, description: 'Más equipo, sucursales y análisis.'},
+};
 
 export type UnlockFeature = "Pos" | "Catalog" | "Fidelity" | "DynamicQr";
-export type UnlockPlanKey = "START" | "PRO" | "MAX";
+export type UnlockPlanKey = OfficialPaidPlan;
 
 export type UnlockModalProps = {
   open: boolean;
@@ -17,6 +33,10 @@ export type UnlockModalProps = {
   onUpgrade?: () => void;
   onPaymentSuccess?: () => void;
   unlockFeature?: UnlockFeature;
+  minimumPlan?: PosPlan;
+  addonCapability?:string;
+  catalogAiPacks?: boolean;
+  cfdiPacks?: {units: number; amount: number}[];
   initialPlan?: {
     amount: number;
     plan: UnlockPlanKey;
@@ -32,7 +52,11 @@ type PaymentSelection = {
   label: string;
   description: string;
   amount: number;
-  kind: "PLAN";
+  kind: "PLAN" | "MODULES";
+  capacityCode?:string;
+  capacityQuantity?:number;
+  batches?: number;
+  cfdiUnits?: number;
   plan?: PlanKey;
   planFeatures?: PlanFeature[];
 };
@@ -42,14 +66,16 @@ type PlanSelection = {
   plan: PlanKey;
 };
 
-type CheckoutStep = "plans" | "payment" | "success" | "error";
+type CheckoutStep = "capacity-review" | "review" | "plans" | "payment" | "success" | "error";
 
 type PaymentIntentResponse = {
+  alreadyPaid?:boolean;
   publishableKey?: string;
   clientSecret?: string;
   customer?: string;
   ephemeralKey?: string;
   paymentIntentId?: string;
+  amountCents?: number;
   paymentId?: string | number;
   status?: string;
 };
@@ -69,17 +95,8 @@ declare global {
   }
 }
 
-const PLAN_CONFIG: Record<PlanKey, PlanSelection> = {
-  START: { amount: 299, plan: "START" },
-  PRO: { amount: 599, plan: "PRO" },
-  MAX: { amount: 1299, plan: "MAX" },
-};
-
-const PLAN_CHOICES: PlanSelection[] = [
-  PLAN_CONFIG.START,
-  PLAN_CONFIG.PRO,
-  PLAN_CONFIG.MAX,
-];
+const PLAN_CHOICES: PlanSelection[] = (Object.keys(OFFICIAL_MONTHLY_PRICES) as PlanKey[])
+  .map(plan => ({ plan, amount: OFFICIAL_MONTHLY_PRICES[plan] }));
 
 const STRIPE_JS_SRC = "https://js.stripe.com/v3/";
 const stripeScriptPromise: { current: Promise<void> | null } = { current: null };
@@ -171,8 +188,8 @@ const resolveCheckoutContext = () => {
   const pendingUpgrade = readPendingPosUpgradeContext();
   const storedUser = getStoredObject("user") ?? getStoredObject("User");
   const storedBusiness = getStoredObject("business") ?? getStoredObject("Business");
-  const businessId = Number(pendingUpgrade?.businessId ?? storedUser?.Business_Id ?? storedUser?.businessId ?? storedBusiness?.Id ?? storedBusiness?.id ?? session.businessId);
-  const token = String(pendingUpgrade?.token ?? storedUser?.Token ?? storedUser?.token ?? session.token ?? "").trim();
+  const businessId = Number(pendingUpgrade?.businessId ?? (session.businessId || storedUser?.Business_Id || storedUser?.businessId || storedBusiness?.Id || storedBusiness?.id));
+  const token = String(pendingUpgrade?.token ?? (session.token || storedUser?.Token || storedUser?.token || "")).trim();
 
   const context = {
     businessId: Number.isFinite(businessId) ? businessId : 0,
@@ -215,25 +232,22 @@ const getPaymentStatus = (value: unknown): string => {
 
 const getPlanDisplayName = (plan: PlanKey): string => {
   const labels: Record<PlanKey, string> = {
+    ESSENTIAL: "Essential",
     START: "Start",
     PRO: "Pro",
-    MAX: "Max",
   };
 
   return labels[plan];
 };
 
-const getRequestedPlanFeature = (unlockFeature?: UnlockFeature): PlanFeature =>
-  unlockFeature === "Pos" ? "Pos" : "Catalog";
-
-const buildPlanPaymentSelection = (selectedPlan: PlanSelection, unlockFeature?: UnlockFeature, label?: string): PaymentSelection => ({
+const buildPlanPaymentSelection = (selectedPlan: PlanSelection, label?: string): PaymentSelection => ({
   id: selectedPlan.plan.toLowerCase(),
   label: label ?? getPlanDisplayName(selectedPlan.plan),
   description: `Plan ${label ?? getPlanDisplayName(selectedPlan.plan)}.`,
   amount: selectedPlan.amount,
   kind: "PLAN",
   plan: selectedPlan.plan,
-  planFeatures: [getRequestedPlanFeature(unlockFeature)],
+  planFeatures: ["Catalog", "Pos"],
 });
 
 export const FeatureUnlockModal = ({
@@ -245,8 +259,19 @@ export const FeatureUnlockModal = ({
   onUpgrade,
   onPaymentSuccess,
   unlockFeature,
+  addonCapability,
+  catalogAiPacks = false,
+  cfdiPacks,
+  minimumPlan = unlockFeature === "Fidelity" || unlockFeature === "DynamicQr" ? "START" : "ESSENTIAL",
   initialPlan,
 }: UnlockModalProps) => {
+  const [essentialIncluded,setEssentialIncluded]=useState(false);
+  const [capacityOptions,setCapacityOptions]=useState<{code:string;capability:string;label:string;amount:number}[]>([]);
+  const [capacityQuantity,setCapacityQuantity]=useState(1);
+  const [addonOptions,setAddonOptions]=useState<{code:string;capability:string;label:string;amount:number}[]>([]);
+  const [chosenAddons,setChosenAddons]=useState<{code:string;quantity:number}[]>([]);
+  const navigate = useNavigate();
+  const [needsLogin, setNeedsLogin] = useState(false);
   const [step, setStep] = useState<CheckoutStep>(initialPlan ? "payment" : "plans");
   const [selectedSelection, setSelectedSelection] = useState<PaymentSelection | null>(null);
   const [payment, setPayment] = useState<PaymentIntentResponse | null>(null);
@@ -254,6 +279,8 @@ export const FeatureUnlockModal = ({
   const [elements, setElements] = useState<StripeElements | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const planCheckoutContext = open && step === "plans" && !catalogAiPacks && !cfdiPacks ? resolveCheckoutContext() : null;
+  const crmVisible = usePosCrmVisibility(planCheckoutContext?.businessId ?? 0, planCheckoutContext?.token ?? "");
   const paymentElementRef = useRef<HTMLDivElement | null>(null);
   const autoCheckoutKeyRef = useRef("");
 
@@ -266,6 +293,7 @@ export const FeatureUnlockModal = ({
       setElements(null);
       setLoading(false);
       setError("");
+      setNeedsLogin(false);
       autoCheckoutKeyRef.current = "";
     }
   }, [initialPlan, open]);
@@ -279,8 +307,30 @@ export const FeatureUnlockModal = ({
 
     autoCheckoutKeyRef.current = checkoutKey;
     setStep("payment");
-    void createPayment(buildPlanPaymentSelection(initialPlan, unlockFeature, initialPlan.label));
-  }, [initialPlan, open, unlockFeature]);
+    void createPayment(buildPlanPaymentSelection(initialPlan, initialPlan.label));
+  }, [initialPlan, open]);
+
+  useEffect(()=>{
+    if(!open||initialPlan||addonCapability||catalogAiPacks||cfdiPacks||autoCheckoutKeyRef.current)return;
+    const context=resolveCheckoutContext();
+    if(!context.token)return;
+    let active=true;
+    void fetch(new URL('stripe/pos/addons/recurring',getApiBaseUrl()).toString(),{headers:{Authorization:`Bearer ${context.token}`}})
+      .then(async response=>{if(!response.ok)return;const summary=await response.json();const previous=summary.previousPlan as PlanKey;if(active&&!autoCheckoutKeyRef.current&&OFFICIAL_MONTHLY_PRICES[previous]&&hasRequiredPlan(previous,minimumPlan)){autoCheckoutKeyRef.current='previous-selection';await createPayment(buildPlanPaymentSelection({plan:previous,amount:OFFICIAL_MONTHLY_PRICES[previous]}));}})
+      .catch(()=>{});
+    return ()=>{active=false;};
+  },[open,initialPlan,addonCapability,catalogAiPacks,cfdiPacks,minimumPlan]);
+  useEffect(()=>{
+    if(!open||!addonCapability)return;
+    let active=true;setCapacityOptions([]);setStep('plans');setError('');setLoading(true);
+    const context=resolveCheckoutContext();
+    void fetch(new URL('stripe/pos/addons/recurring',getApiBaseUrl()).toString(),{headers:{Authorization:'Bearer '+context.token}})
+      .then(async response=>{if(!response.ok)throw new Error('No se pudieron consultar los complementos.');return response.json();})
+      .then(summary=>{if(!active)return;if(!['ESSENTIAL','START','PRO'].includes(summary.billing.plan))throw new Error('Renueva primero tu POS desde Mi plan. Allí puedes elegir tus complementos anteriores.');setCapacityOptions((summary.offers||[]).filter((o:{capability:string})=>o.capability!=='CRM_PREPAID'&&(addonCapability==='*'||o.capability===addonCapability)));})
+      .catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'No se pudieron consultar los complementos.');})
+      .finally(()=>{if(active)setLoading(false);});
+    return()=>{active=false;};
+  },[open,addonCapability]);
 
   useEffect(() => {
     if (step !== "payment" || !payment?.publishableKey || !payment.clientSecret || !paymentElementRef.current) return;
@@ -337,11 +387,12 @@ export const FeatureUnlockModal = ({
   };
 
   const selectPlan = (plan: PlanSelection) => {
+    autoCheckoutKeyRef.current='user-selection';
     setError("");
-    void createPayment(buildPlanPaymentSelection(plan, unlockFeature));
+    void createPayment(buildPlanPaymentSelection(plan));
   };
 
-  async function createPayment(selection: PaymentSelection) {
+  async function createPayment(selection: PaymentSelection, confirmed=false) {
     logUnlockCheckout("payment:create:start", {
       selected: selection.label,
       kind: selection.kind,
@@ -353,7 +404,8 @@ export const FeatureUnlockModal = ({
     const context = resolveCheckoutContext();
     if (!context.businessId || !context.token) {
       warnUnlockCheckout("payment:create:missing-context", { businessId: context.businessId, hasToken: Boolean(context.token) });
-      setError("No encontramos una sesión activa del negocio para crear el pago.");
+      setNeedsLogin(true);
+      setError("Inicia sesión para autorizar el pago de tu negocio.");
       setStep("error");
       return;
     }
@@ -361,18 +413,44 @@ export const FeatureUnlockModal = ({
     setLoading(true);
     setError("");
     try {
+      if(selection.kind==='PLAN'&&!confirmed) {
+        const response=await fetch(new URL('stripe/pos/addons/recurring?plan='+selection.plan,getApiBaseUrl()).toString(),{headers:{Authorization:`Bearer ${context.token}`}});
+        if(!response.ok){if(response.status===401)setNeedsLogin(true);throw new Error(response.status===401?'Tu sesión venció. Inicia sesión para continuar.':'No se pudo recuperar tu selección anterior. Intenta otra vez.');}
+        const summary=await response.json();
+        setEssentialIncluded(summary.essentialIncluded===true);
+        setAddonOptions(summary.offers||[]);
+        const previous=summary.previousAddons??(summary.manualGrants||[]).flatMap((grant:{code:string;units:number})=>grant.code==='POS_EXTRA_BRANCHES'?[{code:'BRANCH_1',quantity:grant.units||1}]:grant.code==='POS_EXTRA_EMPLOYEES'?[{code:'EMPLOYEES_'+(grant.units<=1?1:grant.units<=3?3:10),quantity:1}]:grant.code==='POS_DAILY_ALERTS'?[{code:'DAILY_ALERTS',quantity:1}]:[]);
+        setChosenAddons(previous.filter((item:{code:string})=>summary.offers.some((offer:{code:string})=>offer.code===item.code)));
+        setSelectedSelection(selection);
+        setStep('review');
+        return;
+      }
       const payload = {
+        prepaidAddons:chosenAddons,
         businessId: context.businessId,
         kind: "PLAN",
         amount: selection.amount,
         planName: selection.plan,
         currency: "MXN",
+        durationDays: 30,
+        notes: "official-monthly",
         planFeatures: selection.planFeatures ?? [],
       };
 
-      const { response, data } = await postJson<PaymentIntentResponse>("createGeneralPayment", payload, context.token);
+      const { response, data } = selection.capacityCode
+        ? await postJson<PaymentIntentResponse>('stripe/pos/addons/purchase',{code:selection.capacityCode,quantity:selection.capacityQuantity,expectedAmount:Math.round(selection.amount*100)},context.token)
+        : selection.cfdiUnits !== undefined
+        ? await postJson<PaymentIntentResponse>("stripe/pos/addons/cfdi", {units: selection.cfdiUnits}, context.token)
+        : selection.batches === undefined
+        ? await postJson<PaymentIntentResponse>("createGeneralPayment", payload, context.token)
+        : await postJson<PaymentIntentResponse>("stripe/pos/addons/catalog-ai", { batches: selection.batches }, context.token);
 
+      if(response.ok&&data?.alreadyPaid&&selection.capacityCode){setStep('success');onPaymentSuccess?.();return;}
+      if (response.ok && (selection.kind==='PLAN'||selection.cfdiUnits !== undefined||Boolean(selection.capacityCode)) && data?.amountCents !== Math.round(selection.amount * 100)) {
+        throw new Error("El importe del bloque cambió. Actualiza la página antes de volver a intentarlo.");
+      }
       if (!response.ok || !data?.publishableKey || !data.clientSecret) {
+        if (response.status === 401) setNeedsLogin(true);
         warnUnlockCheckout("payment:create:invalid-response", {
           ok: response.ok,
           status: response.status,
@@ -466,21 +544,130 @@ export const FeatureUnlockModal = ({
   };
 
   const renderBody = () => {
-    const currentStep = initialPlan && step === "plans" ? "payment" : step;
+    const currentStep = step;
 
+
+    if(addonCapability && (currentStep==='plans'||currentStep==='capacity-review')) {
+      const choose=async(offer:{code:string;label:string})=>{
+        setLoading(true);setError('');
+        try {
+          const context=resolveCheckoutContext();
+          const quantity=offer.code==='BRANCH_1'?capacityQuantity:1;
+          const {response,data}=await postJson<{amount:number;monthlyAmount:number;periodEnd:number;units:number;message?:string;error?:string}>('stripe/pos/addons/quote',{code:offer.code,quantity},context.token);
+          if(!response.ok||!data)throw new Error(data?.error||data?.message||'No se pudo consultar el precio.');
+          setSelectedSelection({id:offer.code,label:offer.label,kind:'MODULES',amount:data.amount/100,capacityCode:offer.code,capacityQuantity:quantity,description:'Vigente hasta '+new Date(data.periodEnd*1000).toLocaleDateString('es-MX')+'. Precio mensual del paquete: $'+(data.monthlyAmount/100).toFixed(2)+' MXN. Una ampliación paga la diferencia y conserva su vencimiento.'});
+          setStep('capacity-review');
+        }catch(cause){setError(cause instanceof Error?cause.message:'No se pudo consultar el precio.');}finally{setLoading(false);}
+      };
+      return <><h3>Complementos de tu plan</h3><p>Se activan al confirmar el pago. Requieren POS y cupo vigentes. No tienen renovación automática nueva.</p>
+        {error&&<p role="alert">{error}</p>}
+        {currentStep==='capacity-review'&&selectedSelection?<><h4>{selectedSelection.label}</h4><p>{selectedSelection.description}</p><p><strong>Hoy: {selectedSelection.amount.toFixed(2)} MXN</strong></p><button type="button" disabled={loading} onClick={()=>void createPayment(selectedSelection,true)}>Confirmar y pagar</button><button type="button" disabled={loading} onClick={()=>setStep('plans')}>Elegir otro complemento</button></>:<>
+        {capacityOptions.some(o=>o.code==='BRANCH_1')&&<label>Sucursales adicionales<input type="number" min={1} max={100} value={capacityQuantity} onChange={e=>setCapacityQuantity(Number(e.target.value))}/></label>}
+        {capacityOptions.map(o=><button key={o.code} className="pos-feature-unlock__capacity-option" type="button" disabled={loading} onClick={()=>void choose(o)}>{o.label} · {(o.amount/100).toFixed(2)} MXN/mes{o.code==='BRANCH_1'?' por sucursal':''}</button>)}
+        </>}
+        <p>Eliminar empleados o sucursales no reembolsa el periodo pagado. Al renovar eliges qué conservar. Al vencer no se borra tu información.</p></>;
+    }
+    if(currentStep==='review'&&selectedSelection) {
+      const extras=chosenAddons.reduce((sum,item)=>sum+(addonOptions.find(offer=>offer.code===item.code)?.amount||0)*item.quantity,0);
+      const included=selectedSelection.plan==='ESSENTIAL' && (essentialIncluded || chosenAddons.some(item=>['CRM_BASE','CRM_SALES_AI','CRM_SALES_AI_PLUS'].includes(item.code)));
+      const base=included?0:OFFICIAL_MONTHLY_PRICES[selectedSelection.plan!];
+      const total=base+extras/100;
+      return <>
+        <h3>Revisa tu plan y complementos</h3>
+        <p>Plan {getPlanDisplayName(selectedSelection.plan!)} · ${base.toFixed(2)} MXN por un mes desde el pago.</p>
+        {included&&<p>Esencial incluido con CRM, sin cargo adicional mientras tu CRM esté vigente.</p>}
+        <p>Puedes conservar, quitar o agregar complementos antes de pagar.</p>
+        <div className="pos-feature-unlock__addons">
+          {addonOptions.map(offer => {
+            const selected = chosenAddons.find(item => item.code === offer.code);
+            return <div className={`pos-feature-unlock__addon${selected ? ' is-selected' : ''}`} key={offer.code}>
+              <label className="pos-feature-unlock__addon-choice">
+                <input type="checkbox" checked={Boolean(selected)} onChange={() => setChosenAddons(current => selected ? current.filter(item => item.code !== offer.code) : [...current.filter(item => addonOptions.find(candidate => candidate.code === item.code)?.capability !== offer.capability), {code: offer.code, quantity: 1}])}/>
+                <span><strong>{offer.label}</strong><span className="pos-feature-unlock__addon-price">${(offer.amount / 100).toFixed(2)} MXN / mes{offer.code === 'BRANCH_1' ? ' por sucursal' : ''}</span></span>
+              </label>
+              {selected && offer.code === 'BRANCH_1' && <label className="pos-feature-unlock__addon-quantity">Cantidad de sucursales
+                <input type="number" min={1} max={100} value={selected.quantity} onChange={event => {const quantity = Number(event.target.value); if (Number.isInteger(quantity) && quantity >= 1 && quantity <= 100) setChosenAddons(current => current.map(item => item.code === offer.code ? {...item, quantity} : item));}}/>
+              </label>}
+            </div>;
+          })}
+        </div>
+        <div className="pos-feature-unlock__total" aria-live="polite" aria-atomic="true">
+          <span>Pago por 1 mes</span><strong>${total.toFixed(2)} <small>MXN</small></strong>
+        </div>
+        <p>Sin cobros automáticos. Al vencer vuelves a Gratuito y puedes renovar cuando quieras.</p>
+        <p className="pos-feature-unlock__note">Eliminar empleados o sucursales no reembolsa el periodo ya pagado. Las activaciones de administración conservan su vigencia.</p>
+        <div className="pos-feature-unlock__actions">
+          <button type="button" className="is-secondary" disabled={loading} onClick={() => setStep('plans')}>Elegir otro plan</button>
+          <button type="button" disabled={loading||total===0} onClick={() => void createPayment({...selectedSelection, amount: total}, true)}>{total===0?"Esencial incluido con tu CRM vigente":"Continuar al pago"}</button>
+        </div>
+      </>;
+    }
+    if (currentStep === "plans" && cfdiPacks) {
+      return (
+        <>
+          <h3>Comprar bloques de CFDI</h3>
+          <div className="pos-feature-unlock__plans">
+            {cfdiPacks.map(pack => (
+              <button key={pack.units} type="button" disabled={loading} onClick={() => void createPayment({
+                id: `cfdi-${pack.units}`, label: `${pack.units} CFDI`, description: "Bloque de CFDI",
+                amount: pack.amount / 100, kind: "MODULES", cfdiUnits: pack.units,
+              })}>
+                <strong>{pack.units} CFDI</strong>
+                <span>{(pack.amount / 100).toLocaleString("es-MX", {style: "currency", currency: "MXN"})} MXN</span>
+              </button>
+            ))}
+          </div>
+        </>
+      );
+    }
+    if (currentStep === "plans" && catalogAiPacks) {
+      return (
+        <>
+          <h3>Comprar lotes adicionales de IA</h3>
+          <p>Cada lote agrega 50 productos a tu saldo del mes actual.</p>
+          <div className="pos-feature-unlock__plans">
+            {[[1, 59], [2, 99], [5, 149]].map(([batches, amount]) => {
+              const label = batches === 1 ? "1 lote de IA" : `${batches} lotes de IA`;
+              return (
+                <button key={batches} type="button" disabled={loading} onClick={() => void createPayment({
+                  id: `catalog-ai-${batches}`, label, description: label, amount, kind: "MODULES", batches,
+                })}>
+                  <strong>{label}</strong>
+                  <span>${amount} MXN</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      );
+    }
     if (currentStep === "plans") {
       return (
         <>
           <span className="pos-feature-unlock__badge">Selecciona un plan</span>
-          <h3>Elige el plan</h3>
-          <p>Selecciona Start, Pro o Max con los precios mensuales del catálogo.</p>
-          <div className="pos-feature-unlock__plans">
-            {PLAN_CHOICES.map((plan) => (
-              <button key={plan.plan} type="button" onClick={() => selectPlan(plan)} disabled={loading}>
-                <strong>{getPlanDisplayName(plan.plan)}</strong>
-                <small>Plan mensual</small>
-                <span>${plan.amount} MXN</span>
-              </button>
+          <h3>Encuentra tu siguiente paso</h3>
+          <p>Elige tu plan. Después podrás personalizar los complementos.</p>
+          <div className="pos-feature-unlock__plans pos-feature-unlock__plan-grid">
+            {PLAN_CHOICES.filter(plan => hasRequiredPlan(plan.plan, minimumPlan)).map((plan) => (
+              <article key={plan.plan} className={`pos-feature-unlock__plan-option${plan.plan === "PRO" ? " is-pro" : ""}`}>
+                <div className="pos-feature-unlock__plan-heading">
+                  <div><strong>{getPlanDisplayName(plan.plan)}</strong><p>{PLAN_PRESENTATION[plan.plan].description}</p></div>
+                  <img className="pos-feature-unlock__plan-icon" src={PLAN_PRESENTATION[plan.plan].icon} alt="" width="64" height="80" />
+                </div>
+                <div className="pos-feature-unlock__plan-price"><b><small>$</small>{plan.amount}</b><span>MXN / mes</span></div>
+                <ul className="pos-feature-unlock__plan-highlights">
+                  {PLAN_DETAILS[plan.plan].benefits.slice(1, 5).map(benefit => <li key={benefit}><span aria-hidden="true">✓</span>{benefit}</li>)}
+                  {plan.plan === 'PRO' && crmVisible && <li><span aria-hidden="true">✓</span>{PRO_CRM_BENEFIT}</li>}
+                </ul>
+                <details className="pos-feature-unlock__plan-benefits">
+                  <summary>Ver todos los beneficios</summary>
+                  <ul>
+                    {PLAN_DETAILS[plan.plan].benefits.map(benefit => <li key={benefit}>{benefit}</li>)}
+                    {plan.plan === 'PRO' && crmVisible && <li>{PRO_CRM_BENEFIT}</li>}
+                  </ul>
+                </details>
+                <button className="pos-feature-unlock__plan-select" type="button" onClick={()=>selectPlan(plan)} disabled={loading}>Elegir {getPlanDisplayName(plan.plan)}</button>
+              </article>
             ))}
           </div>
         </>
@@ -495,11 +682,11 @@ export const FeatureUnlockModal = ({
           <span className="pos-feature-unlock__badge">Pago seguro</span>
           <h3>Checkout Stripe · {selectedSelection?.label ?? initialPlan?.label ?? "plan seleccionado"}</h3>
           <p>Completa el pago de ${selectedSelection?.amount ?? initialPlan?.amount ?? 0} MXN para activar {selectedSelection?.label ?? initialPlan?.label ?? "tu plan"}.</p>
-          {isPreparingCheckout ? <p>Preparando checkout de Stripe...</p> : null}
+          {isPreparingCheckout ? <LoadingSkeleton variant="form" label="Preparando el pago seguro" /> : null}
           <form className="pos-feature-unlock__payment" onSubmit={confirmStripePayment} autoComplete="off">
             <div ref={paymentElementRef} className="pos-feature-unlock__payment-element" />
             {error ? <p className="pos-feature-unlock__error">{error}</p> : null}
-            <button type="submit" disabled={loading || !stripe || !elements || isPreparingCheckout}>{loading ? "Confirmando..." : "Pagar y activar"}</button>
+            <button type="submit" disabled={loading || !stripe || !elements || isPreparingCheckout}>{loading ? <LoadingSkeleton variant="inline" label="Confirmando pago" /> : "Pagar y activar"}</button>
           </form>
         </>
       );
@@ -525,8 +712,8 @@ export const FeatureUnlockModal = ({
           <h3>No pudimos completar el proceso</h3>
           <p className="pos-feature-unlock__error">{error || "Ocurrió un error inesperado. Intenta nuevamente."}</p>
           <div className="pos-feature-unlock__actions">
-            <button type="button" className="is-secondary" onClick={() => setStep("plans")}>Elegir otro plan</button>
-            <button type="button" onClick={startUpgrade}>{buttonText}</button>
+            <button type="button" className="is-secondary" onClick={() => setStep("plans")}>{addonCapability?"Volver a complementos":catalogAiPacks || cfdiPacks ? "Volver a paquetes" : "Elegir otro plan"}</button>
+            <button type="button" onClick={needsLogin ? () => {clearPendingPosUpgradeContext();clearPosSessionSnapshot();navigate(POS_V2_PATHS.login,{replace:true});} : startUpgrade}>{needsLogin ? "Iniciar sesión" : buttonText}</button>
           </div>
         </>
       );
@@ -537,8 +724,9 @@ return null;
 
   return (
     <section className="pos-feature-unlock" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <article className="pos-feature-unlock__card" onClick={(event) => event.stopPropagation()}>
-        {renderBody()}
+      <article className={`pos-feature-unlock__card${step === 'review' ? ' pos-feature-unlock__card--review' : ''}${step === 'plans' && !catalogAiPacks && !cfdiPacks ? ' pos-feature-unlock__card--plans' : ''}`} onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="pos-feature-unlock__close" aria-label="Cerrar planes" onClick={onClose}>×</button>
+        {loading && step !== "payment" ? <LoadingSkeleton variant="list" label="Consultando opciones y precios" /> : null}{renderBody()}
       </article>
     </section>
   );

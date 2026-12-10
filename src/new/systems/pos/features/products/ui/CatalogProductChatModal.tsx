@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {
   useCallback,
   useEffect,
@@ -504,8 +505,7 @@ export const CatalogProductChatModal = ({
             <div className="catalog-product-chat__messages" aria-live="polite">
               {busyAction === "starting" ? (
                 <div className="catalog-product-chat__empty">
-                  <span className="catalog-product-chat__spinner" />
-                  <p>Preparando una conversación segura…</p>
+                  <LoadingSkeleton variant="messages" label="Preparando una conversación segura…" />
                 </div>
               ) : null}
 
@@ -540,16 +540,13 @@ export const CatalogProductChatModal = ({
 
               {busyAction === "sending" ? (
                 <div className="catalog-product-chat__typing">
-                  <span />
-                  <span />
-                  <span />
-                  El asistente está escribiendo
+                  <LoadingSkeleton variant="messages" label="El asistente está escribiendo" />
                 </div>
               ) : null}
 
               {busyAction === "uploading" ? (
                 <div className="catalog-product-chat__uploading" role="status">
-                  <span className="catalog-product-chat__spinner" />
+                  <LoadingSkeleton variant="inline" label="Procesando" />
                   <div>
                     <strong>Subiendo imágenes</strong>
                     <span>
@@ -720,7 +717,7 @@ export const CatalogProductChatModal = ({
                 onClick={() => void handleCancel()}
                 disabled={!session || isBusy}
               >
-                {busyAction === "cancelling" ? "Cancelando…" : "Cancelar borrador"}
+                {busyAction === "cancelling" ? <LoadingSkeleton variant="inline" label="Cancelando…" /> : "Cancelar borrador"}
               </button>
             </div>
           </aside>

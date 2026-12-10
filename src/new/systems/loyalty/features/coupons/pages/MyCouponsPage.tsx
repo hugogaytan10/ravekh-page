@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {couponBranchLabel} from "../../../rewards-management/model/RewardCoupon";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -95,9 +96,7 @@ const MyCouponsPage: React.FC = () => {
 
         <main className="mt-8 relative space-y-5">
           {isLoading ? (
-            <p className="text-sm font-semibold" style={{ color: theme.textMuted }}>
-              Cargando mis coupons...
-            </p>
+            <p className="text-sm font-semibold" style={{ color: theme.textMuted }}><LoadingSkeleton variant="list" label="Cargando mis coupons..." /></p>
           ) : null}
 
           {errorMessage ? <p className="text-sm font-semibold text-red-500">{errorMessage}</p> : null}

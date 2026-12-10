@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../../core/ui/LoadingSkeleton";
 import {authenticatedFetch as fetch} from '../../../../../../core/api/sessionFetch';
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { PosV2Shell } from "../../../../shared/ui/PosV2Shell";
@@ -252,7 +253,7 @@ export const PosV2SecurityQuestionsPage = () => {
 
         {loading ? (
           <article className="pos-v2-security-questions__card">
-            <p>Cargando configuración de seguridad...</p>
+            <p><LoadingSkeleton variant="form" label="Cargando configuración de seguridad..." /></p>
           </article>
         ) : null}
 
@@ -340,7 +341,7 @@ export const PosV2SecurityQuestionsPage = () => {
             {successMessage ? <p className="pos-v2-security-questions__success">{successMessage}</p> : null}
 
             <button type="submit" disabled={submitting}>
-              {submitting ? "Validando..." : "Validar respuesta y actualizar contraseña"}
+              {submitting ? <LoadingSkeleton variant="inline" label="Validando..." /> : "Validar respuesta y actualizar contraseña"}
             </button>
           </form>
         ) : null}
@@ -390,7 +391,7 @@ export const PosV2SecurityQuestionsPage = () => {
             {successMessage ? <p className="pos-v2-security-questions__success">{successMessage}</p> : null}
 
             <button type="submit" disabled={submitting || questions.length === 0}>
-              {submitting ? "Guardando..." : "Guardar pregunta de seguridad"}
+              {submitting ? <LoadingSkeleton variant="inline" label="Guardando..." /> : "Guardar pregunta de seguridad"}
             </button>
           </form>
         ) : null}

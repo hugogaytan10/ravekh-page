@@ -1,10 +1,12 @@
+import {PosV2HelpPage} from "../features/more/ui/PosV2HelpPage";
+import {LoadingSkeleton} from "../../../core/ui/LoadingSkeleton";
 import {lazy, Suspense} from "react";
 import { PosV2SettingsPage } from "../features/settings/ui/PosV2SettingsPage";
 import { PosV2AccountPage } from "../features/settings/ui/PosV2AccountPage";
 import { PosV2DeleteAccountPage } from "../features/settings/ui/PosV2DeleteAccountPage";
 import { PosV2TicketSettingsPage } from "../features/settings/ui/PosV2TicketSettingsPage";
 import { PosV2CurrencyPage } from "../features/settings/ui/PosV2CurrencyPage";
-import { Route } from "react-router-dom";
+import { Navigate, Route } from "react-router-dom";
 import { PosHealthV2Screen } from "../features/health/ui/PosHealthV2Screen";
 import { PosV2LoginPage } from "../features/auth/ui/PosV2LoginPage";
 import { PosV2PasswordRecoveryPage } from "../features/auth/ui/PosV2PasswordRecoveryPage";
@@ -35,11 +37,12 @@ const FacturaElectronicaPage = lazy(() => import("../features/factura-electronic
 
 const PosV2ReportingPage = lazy(() => import("../features/reporting/ui/PosV2ReportingPage").then(module => ({default: module.PosV2ReportingPage})));
 const PosV2LoyaltyPage = lazy(() => import("../features/loyalty/ui/PosV2LoyaltyPage").then(module => ({default: module.PosV2LoyaltyPage})));
+const PosV2AttendancePage = lazy(() => import("../features/attendance/ui/PosV2AttendancePage").then(module => ({default: module.PosV2AttendancePage})));
 const PosV2CrmPage = lazy(() => import("../features/crm/ui/PosV2CrmPage").then(module => ({default: module.PosV2CrmPage})));
 
 const withAuth = (element: JSX.Element) => (
   <PosV2RequireAuth>
-    <Suspense fallback={<div className="pos-v2-route-loading" aria-hidden="true" />}>{element}</Suspense>
+    <Suspense fallback={<LoadingSkeleton variant="cards" label="Cargando pantalla" />}>{element}</Suspense>
   </PosV2RequireAuth>
 );
 
@@ -59,6 +62,8 @@ export const POS_V2_APP_ROUTES = (
     <Route path={POS_V2_PATHS.currency} element={withAuth(<PosV2CurrencyPage />)} />
     <Route path={POS_V2_PATHS.intelligence} element={withAuth(<PosV2IntelligencePage />)} />
     <Route path={POS_V2_PATHS.more} element={withAuth(<PosV2MorePage />)} />
+    <Route path={POS_V2_PATHS.help} element={withAuth(<PosV2HelpPage />)} />
+    <Route path={POS_V2_PATHS.morePreview("support")} element={<Navigate to={POS_V2_PATHS.help} replace />} />
     <Route path={POS_V2_PATHS.morePreview()} element={withAuth(<PosV2ModulePreviewPage />)} />
     <Route path={POS_V2_PATHS.facturaElectronica} element={withAuth(<FacturaElectronicaPage />)} />
     <Route path={POS_V2_PATHS.tableZones} element={withAuth(<PosV2TableZonesPage />)} />
@@ -69,6 +74,7 @@ export const POS_V2_APP_ROUTES = (
     <Route path={POS_V2_PATHS.inventory} element={withAuth(<PosV2InventoryPage />)} />
     <Route path={POS_V2_PATHS.loyalty} element={withAuth(<PosV2LoyaltyPage />)} />
     <Route path={POS_V2_PATHS.customers} element={withAuth(<PosV2CustomersPage />)} />
+    <Route path={POS_V2_PATHS.attendance} element={withAuth(<PosV2AttendancePage />)} />
     <Route path={POS_V2_PATHS.crm} element={withAuth(<PosV2CrmPage />)} />
     <Route path={POS_V2_PATHS.pendingPayments} element={withAuth(<PosV2PendingPaymentsPage />)} />
     <Route path={POS_V2_PATHS.employees} element={withAuth(<PosV2EmployeesPage />)} />
@@ -77,6 +83,6 @@ export const POS_V2_APP_ROUTES = (
     <Route path={POS_V2_PATHS.visits} element={withAuth(<PosV2LoyaltyPage />)} />
     <Route path={POS_V2_PATHS.catalog} element={withAuth(<PosV2FeatureRouteGuard feature="catalog"><PosV2CatalogPage /></PosV2FeatureRouteGuard>)} />
     <Route path={POS_V2_PATHS.health} element={withAuth(<PosHealthV2Screen />)} />
-    <Route path={POS_V2_PATHS.upgradePlan} element={withAuth(<PosV2UpgradePlanPage />)} />
+    <Route path={POS_V2_PATHS.upgradePlan} element={<PosV2UpgradePlanPage />} />
   </>
 );

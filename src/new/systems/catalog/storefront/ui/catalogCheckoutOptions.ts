@@ -25,7 +25,7 @@ export const loadCatalogCheckoutOptions = (
   const request = Promise.all([
     api.getBusinessCheckoutConfig(String(businessId)),
     fetch(`${getPosApiBaseUrl().replace(/\/$/, "")}/shippingoptions/business/${businessId}`).then((response) =>
-      response.ok ? response.json() : null,
+      response.ok ? response.json() : Promise.reject(new Error("No se pudo cargar la configuración de entrega.")),
     ),
   ])
     .then(([businessConfig, shippingResponse]) => {

@@ -13,6 +13,7 @@ import { PosV2ReportingPage } from "../features/reporting/ui/PosV2ReportingPage"
 import { PosV2MorePage } from "../features/more/ui/PosV2MorePage";
 import { PosV2ModulePreviewPage } from "../features/more/ui/PosV2ModulePreviewPage";
 import { PosV2CustomersPage } from "../features/customers/ui/PosV2CustomersPage";
+import { PosV2AttendancePage } from "../features/attendance/ui/PosV2AttendancePage";
 import { PosV2CrmPage } from "../features/crm/ui/PosV2CrmPage";
 import { PosV2PendingPaymentsPage } from "../features/pending-payments/ui/PosV2PendingPaymentsPage";
 import { PosV2EmployeesPage } from "../features/employees/ui/PosV2EmployeesPage";
@@ -44,6 +45,7 @@ export const POS_V2_PRIMARY_ROUTES = [
   { path: POS_V2_PATHS.morePreview(), element: withAuth(<PosV2ModulePreviewPage />) },
   { path: POS_V2_PATHS.facturaElectronica, element: withAuth(<FacturaElectronicaPage />) },
   { path: POS_V2_PATHS.customers, element: withAuth(<PosV2CustomersPage />) },
+  { path: POS_V2_PATHS.attendance, element: withAuth(<PosV2AttendancePage />) },
   { path: POS_V2_PATHS.crm, element: withAuth(<PosV2CrmPage />) },
   { path: POS_V2_PATHS.pendingPayments, element: withAuth(<PosV2PendingPaymentsPage />) },
   { path: POS_V2_PATHS.employees, element: withAuth(<PosV2EmployeesPage />) },

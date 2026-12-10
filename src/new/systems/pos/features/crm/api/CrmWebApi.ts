@@ -1,3 +1,4 @@
+import type {AgentOrderSettings} from "../ui/CrmOrderSettingsFields";
 import type { HttpClient } from "../../../../../core/api/HttpClient";
 import { FetchHttpClient } from "../../../../../core/api/FetchHttpClient";
 import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
@@ -5,11 +6,17 @@ import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
 export type Conversation = { Id: number; Contact_Name?: string; Subject?: string; Status: string; Channel?: string; Control_Mode?: string; Version: number; Last_Message_Body?: string; Unread_Count?: number };
 export type CrmMessage = { Id: number; Local_Key?: string; Body: string; Direction: string; Sender_Type?: string; Created_At: string; Delivery_Status?: string };
 export type CrmContact = { Id: number; Name: string; Email?: string; PhoneNumber?: string; Source?: string };
-export type CrmOpportunity = { Id: number; Title: string; Status?: string; Amount?: number; Currency?: string; Contact_Id?: number };
+export type CrmOpportunity = {Id:number;Title:string;Status:"OPEN"|"WON"|"LOST";Pipeline_Id:number;Stage_Id:number;Amount?:number|null;Currency?:string;Contact_Id?:number;Loss_Reason?:string|null;Closed_At?:string|null;Stage_Name?:string;Pipeline_Name?:string;Contact_Name?:string;Owner_Name?:string};
 export type CrmActivity = { Id: number; Title: string; Status: string; Kind: string; Due_At?: string };
 export type CrmChannel = { Id:number; Provider:string; External_Account_Id:string; Enabled:number|boolean; Webhook_Subscribed_At?:string|null };
-export type CrmAgent = { Id:number; Name:string; Instructions:string; Enabled:number|boolean; Model_Name?:string };
+export type CrmAgent = { Id:number; Name:string; Instructions:string; Enabled:number|boolean; Model_Name?:string; Order_Settings?:AgentOrderSettings|null };
 export type MetaDiagnostic = { local:{enabled:boolean;webhookSubscribed:boolean;phoneNumberId:string;wabaId:string|null}; meta:{reachable:boolean;reason?:string;wabaName?:string;displayPhoneNumber?:string;verifiedName?:string} };
+export type CrmBillingStatus = {
+  status?:string;
+  includedBasic: boolean; canSubscribe: boolean; currentPlan: string | null;
+  subscription: {currentPeriodEnd:string|null;cancelAtPeriodEnd:boolean;cancelAt:string|null;status?:string;canCancel?:boolean} | null;
+  plans: Array<{code:string; name:string; description:string; amountCents:number; currency:string; interval:string}>;
+};
 type Envelope<T> = { success: boolean; data: T; message?: string };
 
 /** The CRM controller returns {success,data}; unlike legacy POS resources. */
@@ -26,6 +33,15 @@ export class CrmWebApi {
     if (!result?.success) throw new Error(result?.message || "No se pudo completar la operación.");
     return result.data;
   }
+  async entitlements() {
+    const result = await this.client.request<{success:boolean; plan:string; capabilities:Record<string,{enabled:boolean}>}>({method:"GET",path:"entitlements",token:this.token});
+    if (!result?.success || !result.capabilities) throw new Error("No se pudieron consultar los permisos del CRM.");
+    return result;
+  }
+  billingStatus() { return this.get<CrmBillingStatus>("crm/billing/status"); }
+  checkout(plan:string) { return this.send<{url:string}>("POST", "crm/billing/checkout", {plan}); }
+  cancelRenewal() { return this.send<{status:string;cancelAtPeriodEnd:boolean;accessUntil:string|null}>("POST","crm/billing/cancel",{}); }
+  billingPortal() { return this.send<{url:string}>("POST", "crm/billing/portal", {}); }
   subscribeInbox(onChange:()=>void,onError:(message:string)=>void):()=>void {
     let closed=false;
     let controller:AbortController|undefined;
@@ -79,14 +95,17 @@ export class CrmWebApi {
   subscribeWebhook(id:number) { return this.send<unknown>("POST",`crm/channels/whatsapp/${id}/subscribe-webhook`,{}); }
   sendWhatsApp(conversationId:number,body:string) { return this.send<{Id:number;Delivery_Status?:string}>("POST",`crm/channels/whatsapp/${conversationId}/messages`,{Body:body}); }
   agents() { return this.get<CrmAgent[]>("crm/ai/agents"); }
-  createAgent(name:string,instructions:string) { return this.send<unknown>("POST","crm/ai/agents",{Name:name,Instructions:instructions}); }
-  updateAgent(id:number,body:{Name?:string;Instructions?:string;Enabled?:boolean}) { return this.send<unknown>("PATCH",`crm/ai/agents/${id}`,body); }
+  createAgent(name:string,instructions:string,Order_Settings?:AgentOrderSettings) { return this.send<unknown>("POST","crm/ai/agents",{Name:name,Instructions:instructions,...(Order_Settings?{Order_Settings}:{})}); }
+  updateAgent(id:number,body:{Name?:string;Instructions?:string;Enabled?:boolean;Order_Settings?:AgentOrderSettings}) { return this.send<unknown>("PATCH",`crm/ai/agents/${id}`,body); }
   previewAi(id:number,agentId:number) {return this.send<{Body:string;Status:string}>("POST",`crm/ai/conversations/${id}/preview`,{Agent_Id:agentId});}
   conversations() { return this.get<Conversation[]>("crm/inbox/conversations"); }
   conversation(id: number) { return this.get<Conversation>(`crm/inbox/conversations/${id}`); }
   messages(id: number) { return this.get<CrmMessage[]>(`crm/inbox/conversations/${id}/messages`); }
   contacts() { return this.get<CrmContact[]>("crm/contacts"); }
   opportunities() { return this.get<CrmOpportunity[]>("crm/opportunities"); }
+  opportunity(id:number) {return this.get<CrmOpportunity>(`crm/opportunities/${id}`);}
+  stages(pipelineId:number) {return this.get<Array<{Id:number;Name:string}>>(`crm/pipelines/${pipelineId}/stages`);}
+  updateOpportunity(id:number,body:{Stage_Id?:number;Status?:"OPEN"|"WON"|"LOST";Loss_Reason?:string;Expected_Status?:string;Expected_Stage_Id?:number}) {return this.send<CrmOpportunity>("PATCH",`crm/opportunities/${id}`,body);}
   activities() { return this.get<CrmActivity[]>("crm/activities"); }
   createContact(body: { Name: string; Email?: string; PhoneNumber?: string }) { return this.send<{Id:number}>("POST", "crm/contacts", body); }
   createConversation(contactId: number) { return this.send<{Id:number}>("POST", "crm/inbox/conversations", { Contact_Id: contactId }); }

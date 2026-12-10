@@ -1,3 +1,4 @@
+import "./VariantSelectionModalV2.css";
 import { useEffect, useMemo, useState } from "react";
 import { FiPlus, FiMinus, FiX } from "react-icons/fi";
 import { StorefrontProductExtra, StorefrontVariant } from "../api/CatalogStorefrontApi";
@@ -87,7 +88,7 @@ export const VariantSelectionModalV2 = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center bg-black/70 p-3" role="dialog" aria-modal="true">
+    <div className="catalog-v2-variant-modal fixed inset-0 z-[60] grid place-items-center bg-black/70 p-3" role="dialog" aria-modal="true">
       <div className="relative max-h-[92vh] w-full max-w-5xl overflow-auto rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 shadow-2xl">
         <button type="button" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)]" onClick={onClose} aria-label="Cerrar modal">
           <FiX />

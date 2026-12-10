@@ -1,3 +1,5 @@
+import {isCatalogBusinessId} from "./catalogBranchContext";
+import {LoadingSkeleton} from "../../../../core/ui/LoadingSkeleton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -202,8 +204,9 @@ export const CatalogStorefrontPage = () => {
     businessContextRequestRef.current += 1;
 
     const run = async () => {
-      if (!businessId) {
+      if (!isCatalogBusinessId(businessId)) {
         setError("No encontramos el negocio solicitado.");
+        setLoading(false);
         return;
       }
 
@@ -577,6 +580,11 @@ export const CatalogStorefrontPage = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const brandingPlan = normalizePlan(store?.plan);
+  const branding = ["PRO", "MAX"].includes(brandingPlan)
+    ? "discreet"
+    : brandingPlan === "START" ? "visible" : "high";
+
   return (
     <main className="catalog-v2">
       <Helmet>
@@ -606,12 +614,14 @@ export const CatalogStorefrontPage = () => {
               <span>{(store?.name || "Catálogo digital").trim().charAt(0).toUpperCase()}</span>
             )}
           </span>
-          <h1>{store?.name || "Catálogo digital"}</h1>
+          <div className="catalog-v2__brand-copy">
+            <h1>{store?.name || "Catálogo digital"}</h1>
+            {store?.branch?.name ? (
+              <p className="catalog-v2__branch-name">{store.branch.name}</p>
+            ) : null}
+          </div>
         </div>
         <div className="catalog-v2__header-actions">
-          {store?.branch?.name ? (
-            <span className="catalog-v2__branch-name">{store.branch.name}</span>
-          ) : null}
           {!catalogUnavailable ? (
           <Link to="/catalogo/pedido" className="catalog-v2__cart-link" aria-label="Ver carrito">
             <FiShoppingCart />
@@ -620,6 +630,12 @@ export const CatalogStorefrontPage = () => {
           ) : null}
         </div>
       </header>
+      {store && branding !== "discreet" && (
+        <p className={`catalog-v2__ravekh-credit catalog-v2__ravekh-credit--${branding}`}>
+          Catálogo creado con <Link to="/">RAVEKH</Link>
+        </p>
+      )}
+
 
 
       {catalogUnavailable ? (
@@ -646,7 +662,7 @@ export const CatalogStorefrontPage = () => {
         </>
       ) : (
         <>
-      <section className="flex gap-2" aria-label="Búsqueda de productos">
+      <section className="catalog-v2__search flex gap-2" aria-label="Búsqueda de productos">
         <div className="relative flex-1">
           <input autoCorrect="on" spellCheck={true}
             type="search"
@@ -668,7 +684,7 @@ export const CatalogStorefrontPage = () => {
         </button>
       </section>
 
-      <section className="flex gap-3 overflow-x-auto py-1" aria-label="Categorías de catálogo">
+      <section className="catalog-v2__categories flex gap-3 overflow-x-auto py-1" aria-label="Categorías de catálogo">
         <Link
           to={buildCatalogPath(businessId, branchSlug)}
           onClick={handleCategoryRouteChange}
@@ -698,7 +714,7 @@ export const CatalogStorefrontPage = () => {
 
       {error ? <p className="catalog-v2__error">{error}</p> : null}
       {toast ? <p className="catalog-v2__toast">{toast}</p> : null}
-      {!loading && searchingGlobalCatalog ? <p className="catalog-v2__toast">Buscando en todo el catálogo…</p> : null}
+      {!loading && searchingGlobalCatalog ? <p className="catalog-v2__toast"><LoadingSkeleton variant="inline" label="Buscando en todo el catálogo…" /></p> : null}
       {!loading && normalizedSearch.length >= 2 && !paidPlanEnabled ? (
         <p className="catalog-v2__empty">La búsqueda global está disponible para planes de paga.</p>
       ) : null}
@@ -770,7 +786,7 @@ export const CatalogStorefrontPage = () => {
 
       {!catalogUnavailable && showFilters ? (
         <div className="fixed inset-0 z-40 grid bg-black/55">
-          <aside className="ml-auto grid h-full w-full max-w-[390px] content-start gap-4 overflow-y-auto border-l border-[var(--border-default)] bg-[var(--bg-surface)] p-4 text-[var(--text-primary)] sm:max-w-[420px] max-sm:mt-auto max-sm:h-auto max-sm:max-w-full max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t">
+          <aside className="catalog-v2__filters ml-auto grid h-full w-full max-w-[390px] content-start gap-4 overflow-y-auto border-l border-[var(--border-default)] bg-[var(--bg-surface)] p-4 text-[var(--text-primary)] sm:max-w-[420px] max-sm:mt-auto max-sm:h-auto max-sm:max-w-full max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t">
             <button
               type="button"
               className="grid h-9 w-9 place-items-center rounded-full text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
@@ -874,6 +890,11 @@ export const CatalogStorefrontPage = () => {
           Ver carrito ({totalItems}) · {totalLabel}
         </Link>
       ) : null}
+      {store && branding === "discreet" && (
+        <p className="catalog-v2__ravekh-credit catalog-v2__ravekh-credit--discreet">
+          Catálogo creado con <Link to="/">RAVEKH</Link>
+        </p>
+      )}
     </main>
   );
 };

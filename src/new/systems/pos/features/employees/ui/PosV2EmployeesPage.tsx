@@ -1,3 +1,5 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
+import {FeatureUnlockModal} from '../../../shared/ui/FeatureUnlockModal';
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ModernSystemsFactory } from "../../../../../index";
 import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
@@ -35,6 +37,7 @@ export const PosV2EmployeesPage = () => {
   const [employees, setEmployees] = useState<EmployeeVm[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [addonOpen,setAddonOpen]=useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [openForm, setOpenForm] = useState(false);
@@ -166,6 +169,7 @@ export const PosV2EmployeesPage = () => {
       resetForm();
       await loadEmployees();
     } catch (cause) {
+      if(cause instanceof Error&&/Tu plan permite hasta .*empleados/.test(cause.message))setAddonOpen(true);
       setError(cause instanceof Error ? cause.message : "No fue posible guardar el empleado.");
     } finally {
       setSaving(false);
@@ -189,6 +193,7 @@ export const PosV2EmployeesPage = () => {
 
   return (
     <PosV2Shell title="Empleados" >
+      <FeatureUnlockModal open={addonOpen} onClose={()=>setAddonOpen(false)} addonCapability="POS_EXTRA_EMPLOYEES" onPaymentSuccess={()=>{setError(null);setToast("Complemento activado. Vuelve a guardar el empleado; tus datos siguen en el formulario.");}}/>
       <section className="pos-v2-employees">
         <header>
           <div><h2>Tu equipo</h2><p>Administra a las personas que trabajan contigo.</p></div>
@@ -199,7 +204,7 @@ export const PosV2EmployeesPage = () => {
 
         {error ? <p className="pos-v2-employees__error">{error}</p> : null}
         {toast ? <p className="pos-v2-employees__toast" role="status">{toast}</p> : null}
-        {loading ? <p>Cargando empleados...</p> : null}
+        {loading ? <p><LoadingSkeleton variant="list" label="Cargando empleados..." /></p> : null}
 
         {!loading ? (
           <ul>
@@ -250,7 +255,7 @@ export const PosV2EmployeesPage = () => {
 
               <div className="pos-v2-employees__actions">
                 <button type="button" onClick={() => { setOpenForm(false); resetForm(); }}>Cancelar</button>
-                <button type="submit" className="is-primary" disabled={saving}>{saving ? "Guardando..." : "Guardar"}</button>
+                <button type="submit" className="is-primary" disabled={saving}>{saving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : "Guardar"}</button>
               </div>
             </form>
           </section>
@@ -261,10 +266,11 @@ export const PosV2EmployeesPage = () => {
             <article className="pos-v2-employees__confirm">
               <h3>Eliminar empleado</h3>
               <p>¿Seguro que deseas eliminar a <strong>{deleteCandidate.name}</strong>? Perderá el acceso; sus ventas y cortes se conservarán. Podrás terminar sus cortes pendientes desde Corte de caja.</p>
+              <p>Eliminar al empleado libera un lugar. El paquete contratado sigue cobrándose hasta que lo cambies o lo canceles en Más.</p>
               {error ? <p role="alert">{error}</p> : null}
               <div className="pos-v2-employees__actions">
                 <button type="button" disabled={saving} onClick={() => setDeleteCandidate(null)}>Cancelar</button>
-                <button type="button" className="is-danger" disabled={saving} onClick={() => removeEmployee(deleteCandidate.id)}>{saving ? "Eliminando..." : "Eliminar"}</button>
+                <button type="button" className="is-danger" disabled={saving} onClick={() => removeEmployee(deleteCandidate.id)}>{saving ? <LoadingSkeleton variant="inline" label="Eliminando..." /> : "Eliminar"}</button>
               </div>
             </article>
           </section>
