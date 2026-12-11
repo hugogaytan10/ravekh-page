@@ -60,7 +60,14 @@ async getSecurityQuestionStatus(employeeId: number, token: string): Promise<Secu
     this.ensureUser(user);
     this.ensureComparePayload(payload);
 
-    return this.repository.comparePasswordAnswers(payload, user.trim());
+    const result = await this.repository.comparePasswordAnswers(payload, user.trim());
+    if (result?.Status !== true) {
+      const message = typeof result?.Message === "string" && result.Message.trim()
+        ? result.Message
+        : "No se pudo recuperar la contraseña. Revisa tus datos e inténtalo nuevamente.";
+      throw new Error(message);
+    }
+    return result;
   }
 
   async resetPassword(payload: ResetPasswordPayload, user: string): Promise<number> {
