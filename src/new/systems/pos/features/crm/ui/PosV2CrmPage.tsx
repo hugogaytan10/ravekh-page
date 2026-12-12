@@ -85,30 +85,37 @@ function CrmWorkspace() {
   const [success,setSuccess] = useState("");
   const [sendMode,setSendMode] = useState<"internal"|"whatsapp">("internal");
   const [filter, setFilter] = useState("");
+  const refreshRequest = useRef(0);
   const refresh = useCallback(async (tab: View) => {
     if (!token) { setError("Inicia sesión para abrir el CRM."); return; }
+    const request = ++refreshRequest.current;
+    const current = () => request === refreshRequest.current;
     setLoading(true); setError("");
     try {
-      if (tab === "inbox") setConversations(await api.conversations());
-      if (tab === "contacts") setContacts(await api.contacts());
-      if (tab === "opportunities") setOpportunities(await api.opportunities());
-      if (tab === "activities") setActivities(await api.activities());
-      if (tab === "channels") setChannels(await api.channels());
-      if (tab === "agent") setAgents(await api.agents());
-      if (tab === "billing") setBilling(await api.billingStatus());
-    } catch (cause) { setError(errorText(cause)); }
-    finally { setLoading(false); }
+      if (tab === "inbox") {const data = await api.conversations(); if (current()) setConversations(data);}
+      if (tab === "contacts") {const data = await api.contacts(); if (current()) setContacts(data);}
+      if (tab === "opportunities") {const data = await api.opportunities(); if (current()) setOpportunities(data);}
+      if (tab === "activities") {const data = await api.activities(); if (current()) setActivities(data);}
+      if (tab === "channels") {const data = await api.channels(); if (current()) setChannels(data);}
+      if (tab === "agent") {const data = await api.agents(); if (current()) setAgents(data);}
+      if (tab === "billing") {const data = await api.billingStatus(); if (current()) setBilling(data);}
+    } catch (cause) { if (current()) setError(errorText(cause)); }
+    finally { if (current()) setLoading(false); }
   }, [api, token]);
   useEffect(() => {
     let active = true;
     const fetchAccess = () => { void api.entitlements().then(result => {
-      if (active) setAccess(result);
+      if (active) setAccess(previous => previous && JSON.stringify(previous.capabilities) === JSON.stringify(result.capabilities) ? previous : result);
     }).catch(cause => { if (active) setError(errorText(cause)); }); };
     fetchAccess();
     window.addEventListener("focus", fetchAccess);
     return () => { active = false; window.removeEventListener("focus", fetchAccess); };
   }, [api]);
-  useEffect(() => { if (access) void refresh(view); }, [refresh, view, access]);
+  const accessReady = access !== null;
+  useEffect(() => {
+    if (accessReady) void refresh(view);
+    return () => {refreshRequest.current += 1;};
+  }, [refresh, view, accessReady]);
   useEffect(() => {
     if (view !== "channels") return;
     const refreshChannels = () => { void refresh("channels"); };

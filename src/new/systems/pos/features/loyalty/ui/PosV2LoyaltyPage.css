@@ -156,3 +156,11 @@
 :root[data-theme="dark"] .pos-v2-loyalty__coupon-scope { border-color: #334155; }
 :root[data-theme="dark"] .pos-v2-loyalty__coupon-scope legend { color: #e2e8f0; }
 :root[data-theme="dark"] .pos-v2-loyalty__coupon-scope input[type=checkbox], :root[data-theme="dark"] .pos-v2-loyalty__coupon-scope input[type=radio] { accent-color: #8b5cf6; }
+.pos-v2-loyalty__reward { max-width: 620px; width: 100%; box-sizing: border-box; justify-self: center; }
+.pos-v2-loyalty__reward-preview { display: grid; justify-items: center; gap: 16px; padding: 20px 8px; color: var(--pos-primary, #8b3dff); text-align: center; }
+.pos-v2-loyalty__reward-preview strong { font-size: 1.25rem; overflow-wrap: anywhere; }
+.pos-v2-loyalty__reward-counter { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.pos-v2-loyalty__reward-counter button { flex: 0 0 48px; height: 48px; display: grid; place-items: center; border-radius: 16px; }
+.pos-v2-loyalty__reward-counter input { min-width: 0; width: 88px; box-sizing: border-box; min-height: 64px; text-align: center; font-size: 1.75rem; font-weight: 700; border-radius: 16px; }
+.pos-v2-loyalty__reward-counter input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.pos-v2-loyalty__reward button:disabled { opacity: .5; cursor: default; }

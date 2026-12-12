@@ -23,13 +23,20 @@ type Envelope<T> = { success: boolean; data: T; message?: string };
 export class CrmWebApi {
 
   constructor(private readonly token: string, private readonly client: HttpClient = new FetchHttpClient(getPosApiBaseUrl())) {}
-  private async get<T>(path: string): Promise<T> {
-    const result = await this.client.request<Envelope<T>>({ method: "GET", path, token: this.token });
-    if (!result?.success) throw new Error(result?.message || "Respuesta inválida del CRM.");
-    return result.data;
+  private readonly pendingReads = new Map<string, Promise<unknown>>();
+  private get<T>(path: string): Promise<T> {
+    const pending = this.pendingReads.get(path);
+    if (pending) return pending as Promise<T>;
+    const request = this.client.request<Envelope<T>>({method: "GET", path, token: this.token}).then(result => {
+      if (!result?.success) throw new Error(result?.message || "Respuesta inválida del CRM.");
+      return result.data;
+    }).finally(() => {if (this.pendingReads.get(path) === request) this.pendingReads.delete(path);});
+    this.pendingReads.set(path, request);
+    return request;
   }
   private async send<T>(method: "POST" | "PATCH" | "PUT", path: string, body: Record<string, unknown>): Promise<T> {
-    const result = await this.client.request<Envelope<T>>({ method, path, body, token: this.token });
+    this.pendingReads.clear();
+    const result = await this.client.request<Envelope<T>>({ method, path, body, token: this.token }).finally(() => this.pendingReads.clear());
     if (!result?.success) throw new Error(result?.message || "No se pudo completar la operación.");
     return result.data;
   }
