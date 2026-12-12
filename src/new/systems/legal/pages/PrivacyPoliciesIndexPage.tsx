@@ -10,12 +10,19 @@ export const PrivacyPoliciesIndexPage = () => {
           ← Volver al inicio
         </Link>
 
-        <h1 className="text-3xl md:text-4xl font-bold">Políticas de privacidad</h1>
+        <h1 className="text-3xl md:text-4xl font-bold">Políticas</h1>
         <p className="text-white/80 mt-2">
-          Consulta la política correspondiente a cada producto de Ravekh.
+          Consulta las políticas aplicables a los productos y servicios de Ravekh.
         </p>
 
         <div className="grid gap-4 md:grid-cols-2 mt-8">
+          <article className="rounded-xl border border-white/15 bg-white/5 p-4">
+            <h2 className="font-semibold text-xl">Productos y paquetes comerciales</h2>
+            <p className="text-white/80 mt-2">Condiciones del beneficio de suscripción incluido en determinados paquetes comerciales.</p>
+            <Link to="/politicas/paquetes-comerciales" className="inline-block mt-4 underline font-medium">
+              Ver política
+            </Link>
+          </article>
           {PRIVACY_POLICIES.map((policy) => (
             <article key={policy.slug} className="rounded-xl border border-white/15 bg-white/5 p-4">
               <h2 className="font-semibold text-xl">{policy.title.replace("Política de Privacidad — ", "")}</h2>
