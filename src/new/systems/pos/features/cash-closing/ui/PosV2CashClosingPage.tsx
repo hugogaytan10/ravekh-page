@@ -11,6 +11,7 @@ import { PosV2Shell } from "../../../shared/ui/PosV2Shell";
 import { usePlanActionGuard } from "../../../shared/hooks/usePlanActionGuard";
 import { PlanUpgradeModal } from "../../../shared/ui/PlanUpgradeModal";
 import "./PosV2CashClosingPage.css";
+import {CashFundAssignment} from "./CashFundAssignment";
 
 const API_BASE_URL = getPosApiBaseUrl();
 type ClosingView = {
@@ -233,6 +234,7 @@ export const PosV2CashClosingPage = () => {
           </section>
         )}
 
+        {canManageClosings && Number(selectedEmployeeId)>0 && !showDeletedEmployees && <CashFundAssignment key={selectedEmployeeId+":"+activeBranchId} employeeId={Number(selectedEmployeeId)} branchId={activeBranchId} disabled={loading||saving||!hasSession} onAssigned={()=>refreshData()}/> }
         <section className="pos-v2-cash-closing__grid">
           <article className="pos-v2-cash-closing__card">
             <h3>Total actual para cierre</h3>

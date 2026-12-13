@@ -10,7 +10,7 @@ import "./PosV2AttendancePage.css";
 
 type Action = "CLOCK_IN" | "BREAK_START" | "BREAK_END" | "CLOCK_OUT";
 type Punch = {id:string; action:Action; occurredAt:string};
-type Attendance = {events:Punch[]; revision:string|null; nextActions:Action[]};
+type Attendance = {cashShift?: {openingCash:number; currency:string; endedAt:string|null; closingId:string|null}|null; events:Punch[]; revision:string|null; nextActions:Action[]};
 type Staff = {id:number; name:string; role:string; active:number};
 type HistoryPage = {events:Punch[]; nextCursor:string|null};
 
@@ -56,8 +56,8 @@ function useAttendanceApi(token:string) {
       get: <T,>(path:string, before?:string) => client.request<T>({
         path, method:"GET", token, skipBranchHeader:true, query:{before},
       }),
-      record: (action:Action, revision:string|null) => client.request<Attendance>({
-        path:endpoint, method:"POST", token, skipBranchHeader:true, body:{action,revision},
+      record: (action:Action, revision:string|null, openingCash?:number) => client.request<Attendance>({
+        path:endpoint, method:"POST", token, body:{action,revision,...(action === "CLOCK_IN" && openingCash !== undefined ? {openingCash} : {})},
       }),
     };
   },[token]);
@@ -69,6 +69,7 @@ function PersonalAttendance({token}: {token:string}) {
   const [busy,setBusy] = useState(true);
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
+  const [openingCash,setOpeningCash] = useState("0");
   const [refresh,setRefresh] = useState(0);
   const inFlight = useRef(false);
 
@@ -87,12 +88,14 @@ function PersonalAttendance({token}: {token:string}) {
 
   const record = async (action:Action) => {
     if (!data || busy || inFlight.current) return;
+    const amount = Number(openingCash.replace(",","."));
+    if(canAssignCashFund && action === "CLOCK_IN" && (!openingCash.trim() || !Number.isFinite(amount) || amount < 0 || amount > 9999999999.99 || Math.abs(amount*100-Math.round(amount*100))>0.0001)) {setError("Indica un fondo inicial válido, con hasta dos decimales. Puede ser cero.");return;}
     inFlight.current = true;
     setBusy(true);
     setError("");
     setNotice("");
     try {
-      setData(await api.record(action,data.revision));
+      setData(await api.record(action,data.revision,canAssignCashFund ? amount : undefined));
       setNotice("Movimiento registrado.");
       setBusy(false);
     } catch (cause) {
@@ -109,6 +112,12 @@ function PersonalAttendance({token}: {token:string}) {
     {busy && <p role="status"><LoadingSkeleton variant="list" label="Consultando asistencia…" /></p>}
     {data ? <>
       <p><strong>{status[data.events[0]?.action ?? "CLOCK_OUT"]}</strong></p>
+      {canAssignCashFund && data.nextActions.includes("CLOCK_IN") && <label>Fondo inicial de caja
+        <input aria-label="Fondo inicial de caja" inputMode="decimal" value={openingCash} onChange={event=>setOpeningCash(event.target.value)} disabled={busy}/>
+        <small>Efectivo para abrir caja en la sucursal seleccionada. No cuenta como venta.</small>
+      </label>}
+      {data.cashShift && <p>Fondo: {Number(data.cashShift.openingCash).toFixed(2)} {data.cashShift.currency}. {data.cashShift.closingId ? "Incluido en un corte." : data.cashShift.endedAt ? "Pendiente de corte por administrador o gerente." : "Fondo autorizado. Los descansos conservan el fondo."}</p>}
+      {!canAssignCashFund && !data.cashShift && <p>El administrador o gerente asigna tu fondo de caja después de que registres tu entrada.</p>}
       <div className="pos-attendance__actions">{data.nextActions.map(action =>
         <button type="button" key={action} disabled={busy} onClick={() => void record(action)}>{buttons[action]}</button>)}</div>
       <h3>Últimos movimientos</h3>

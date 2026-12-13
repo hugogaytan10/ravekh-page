@@ -76,6 +76,7 @@ type PaymentIntentResponse = {
   ephemeralKey?: string;
   paymentIntentId?: string;
   amountCents?: number;
+  terminalDebtCents?: number;
   paymentId?: string | number;
   status?: string;
 };
@@ -446,7 +447,8 @@ export const FeatureUnlockModal = ({
         : await postJson<PaymentIntentResponse>("stripe/pos/addons/catalog-ai", { batches: selection.batches }, context.token);
 
       if(response.ok&&data?.alreadyPaid&&selection.capacityCode){setStep('success');onPaymentSuccess?.();return;}
-      if (response.ok && (selection.kind==='PLAN'||selection.cfdiUnits !== undefined||Boolean(selection.capacityCode)) && data?.amountCents !== Math.round(selection.amount * 100)) {
+      if(response.ok && (!Number.isSafeInteger(data?.terminalDebtCents??0) || (data?.terminalDebtCents??0)<0))throw new Error('El saldo pendiente no es válido.');
+      if (response.ok && (selection.kind==='PLAN'||selection.cfdiUnits !== undefined||Boolean(selection.capacityCode)) && data?.amountCents !== Math.round(selection.amount * 100) + (selection.kind==='PLAN' ? data?.terminalDebtCents??0 : 0)) {
         throw new Error("El importe del bloque cambió. Actualiza la página antes de volver a intentarlo.");
       }
       if (!response.ok || !data?.publishableKey || !data.clientSecret) {
@@ -681,7 +683,8 @@ export const FeatureUnlockModal = ({
         <>
           <span className="pos-feature-unlock__badge">Pago seguro</span>
           <h3>Checkout Stripe · {selectedSelection?.label ?? initialPlan?.label ?? "plan seleccionado"}</h3>
-          <p>Completa el pago de ${selectedSelection?.amount ?? initialPlan?.amount ?? 0} MXN para activar {selectedSelection?.label ?? initialPlan?.label ?? "tu plan"}.</p>
+          <p>Completa el pago de ${payment?.amountCents !== undefined ? (payment.amountCents/100).toFixed(2) : selectedSelection?.amount ?? initialPlan?.amount ?? 0} MXN para activar {selectedSelection?.label ?? initialPlan?.label ?? "tu plan"}.</p>
+          {!!payment?.terminalDebtCents && <p>Incluye ${(payment.terminalDebtCents/100).toFixed(2)} MXN de costos de intentos fallidos de Tap to Pay reportados por Stripe.</p>}
           {isPreparingCheckout ? <LoadingSkeleton variant="form" label="Preparando el pago seguro" /> : null}
           <form className="pos-feature-unlock__payment" onSubmit={confirmStripePayment} autoComplete="off">
             <div ref={paymentElementRef} className="pos-feature-unlock__payment-element" />
