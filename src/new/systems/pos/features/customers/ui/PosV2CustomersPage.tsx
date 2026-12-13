@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { posMoneyFormatter } from "../../../shared/config/posCurrency";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -257,7 +258,91 @@ export const PosV2CustomersPage = () => {
             {toast}
           </p>
         ) : null}
-        {loading ? <p><LoadingSkeleton variant="list" label="Cargando clientes..." /></p> : null}
+        {loading ? <SkeletonRows count={1} label="Cargando clientes...">
+            <ul>
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-customers__actions">
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button className="is-danger" type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-customers__actions">
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button className="is-danger" type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-customers__actions">
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button className="is-danger" type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+            </ul>
+          </SkeletonRows> : null}
 
         {!loading ? (
           <ul>
@@ -425,7 +510,55 @@ export const PosV2CustomersPage = () => {
                 Total: {posMoneyFormatter.format(salesTotal)} • {salesRows.length} venta(s)
               </p>
               {salesLoading ? (
-                <p><LoadingSkeleton variant="list" label="Cargando ventas..." /></p>
+                <SkeletonRows label="Cargando ventas">
+                    <ul className="pos-v2-customers__sales-list">
+                      <li>
+                        <strong>
+                          <SkeletonText />
+                        </strong>
+                        <span>
+                          <SkeletonText />
+                        </span>
+                        <small>
+                          <SkeletonText />
+                        </small>
+                        <small>
+                          <SkeletonText />
+                        </small>
+                      </li>
+                      <li>
+                        <strong>
+                          <SkeletonText />
+                        </strong>
+                        <span>
+                          <SkeletonText />
+                        </span>
+                        <small>
+                          <SkeletonText />
+                        </small>
+                        <small>
+                          <SkeletonText />
+                        </small>
+                      </li>
+                      <li>
+                        <strong>
+                          <SkeletonText />
+                        </strong>
+                        <span>
+                          <SkeletonText />
+                        </span>
+                        <small>
+                          <SkeletonText />
+                        </small>
+                        <small>
+                          <SkeletonText />
+                        </small>
+                      </li>
+                      <li className="is-empty">
+                        <SkeletonText />
+                      </li>
+                    </ul>
+                  </SkeletonRows>
               ) : (
                 <ul className="pos-v2-customers__sales-list">
                   {salesRows.map((row) => (

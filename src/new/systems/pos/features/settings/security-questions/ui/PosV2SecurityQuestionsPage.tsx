@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../../core/ui/LoadingSkeleton";
 import {authenticatedFetch as fetch} from '../../../../../../core/api/sessionFetch';
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -253,7 +254,22 @@ export const PosV2SecurityQuestionsPage = () => {
 
         {loading ? (
           <article className="pos-v2-security-questions__card">
-            <p><LoadingSkeleton variant="form" label="Cargando configuración de seguridad..." /></p>
+            <SkeletonRows count={1} label="Cargando configuración de seguridad...">
+                <div>
+                  <div className="pos-v2-security-questions__field">
+                    <label>
+                      <SkeletonText />
+                    </label>
+                    <select disabled aria-hidden="true" />
+                  </div>
+                  <div className="pos-v2-security-questions__field">
+                    <label>
+                      <SkeletonText />
+                    </label>
+                    <select disabled aria-hidden="true" />
+                  </div>
+                </div>
+              </SkeletonRows>
           </article>
         ) : null}
 

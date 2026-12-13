@@ -685,7 +685,7 @@ export const FeatureUnlockModal = ({
           <h3>Checkout Stripe · {selectedSelection?.label ?? initialPlan?.label ?? "plan seleccionado"}</h3>
           <p>Completa el pago de ${payment?.amountCents !== undefined ? (payment.amountCents/100).toFixed(2) : selectedSelection?.amount ?? initialPlan?.amount ?? 0} MXN para activar {selectedSelection?.label ?? initialPlan?.label ?? "tu plan"}.</p>
           {!!payment?.terminalDebtCents && <p>Incluye ${(payment.terminalDebtCents/100).toFixed(2)} MXN de costos de intentos fallidos de Tap to Pay reportados por Stripe.</p>}
-          {isPreparingCheckout ? <LoadingSkeleton variant="form" label="Preparando el pago seguro" /> : null}
+          {isPreparingCheckout ? <LoadingSkeleton variant="inline" label="Preparando el pago seguro" /> : null}
           <form className="pos-feature-unlock__payment" onSubmit={confirmStripePayment} autoComplete="off">
             <div ref={paymentElementRef} className="pos-feature-unlock__payment-element" />
             {error ? <p className="pos-feature-unlock__error">{error}</p> : null}
@@ -729,7 +729,7 @@ return null;
     <section className="pos-feature-unlock" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <article className={`pos-feature-unlock__card${step === 'review' ? ' pos-feature-unlock__card--review' : ''}${step === 'plans' && !catalogAiPacks && !cfdiPacks ? ' pos-feature-unlock__card--plans' : ''}`} onClick={(event) => event.stopPropagation()}>
         <button type="button" className="pos-feature-unlock__close" aria-label="Cerrar planes" onClick={onClose}>×</button>
-        {loading && step !== "payment" ? <LoadingSkeleton variant="list" label="Consultando opciones y precios" /> : null}{renderBody()}
+        {loading && step !== "payment" ? <LoadingSkeleton variant="inline" label="Consultando opciones y precios" /> : null}{renderBody()}
       </article>
     </section>
   );

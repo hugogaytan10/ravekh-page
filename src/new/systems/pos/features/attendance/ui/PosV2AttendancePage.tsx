@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {Link, Navigate} from "react-router-dom";
@@ -109,7 +110,7 @@ function PersonalAttendance({token}: {token:string}) {
     <h2 id="attendance-own">Mi turno</h2>
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert">{error}</p>}
-    {busy && <p role="status"><LoadingSkeleton variant="list" label="Consultando asistencia…" /></p>}
+    {busy && <p role="status"><LoadingSkeleton variant="inline" label="Consultando asistencia…" /></p>}
     {data ? <>
       <p><strong>{status[data.events[0]?.action ?? "CLOCK_OUT"]}</strong></p>
       {canAssignCashFund && data.nextActions.includes("CLOCK_IN") && <label>Fondo inicial de caja
@@ -145,7 +146,7 @@ function TeamAttendance({token}: {token:string}) {
 
   return <section className="pos-attendance__panel" aria-labelledby="attendance-team">
     <h2 id="attendance-team">Asistencia del equipo</h2>
-    {!staff && !error && <p role="status"><LoadingSkeleton variant="list" label="Consultando empleados…" /></p>}
+    {!staff && !error && <SkeletonRows label="Consultando empleados"><label><SkeletonText /><select disabled /></label></SkeletonRows>}
     {error && <><p role="alert">{error}</p><button type="button" onClick={() => { setError(""); setRefresh(value => value + 1); }}>Reintentar</button></>}
     {staff?.length === 0 && <p>No hay empleados para mostrar.</p>}
     {!!staff?.length && <label>Empleado
@@ -185,7 +186,20 @@ function TeamHistory({api,employeeId}: {api:ReturnType<typeof useAttendanceApi>;
 
   return <>
     {events && <History events={events} />}
-    {loading && <p role="status"><LoadingSkeleton variant="list" label="Consultando movimientos…" /></p>}
+    {loading && <SkeletonRows label="Consultando movimientos…">
+        <ul className="pos-attendance__history">
+          <SkeletonRows count={3}>
+            <li>
+              <strong>
+                <SkeletonText />
+              </strong>
+              <time>
+                <SkeletonText />
+              </time>
+            </li>
+          </SkeletonRows>
+        </ul>
+      </SkeletonRows>}
     {error && <><p role="alert">{error}</p><button type="button" onClick={() => { setError(""); setRefresh(value => value + 1); }}>Reintentar</button></>}
     {!error && !loading && nextCursor && <button type="button" onClick={() => setBefore(nextCursor)}>Ver movimientos anteriores</button>}
   </>;

@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {readActivePosBranchId, onPosBranchUpdated} from "../../../shared/config/posBranch";
 import { readPosCurrency, resolvePosCurrency } from "../../../shared/config/posCurrency";
@@ -238,7 +239,23 @@ export const PosV2CashClosingPage = () => {
         <section className="pos-v2-cash-closing__grid">
           <article className="pos-v2-cash-closing__card">
             <h3>Total actual para cierre</h3>
-            {loading ? <p><LoadingSkeleton variant="chart" label="Cargando resumen..." /></p> : null}
+            {loading ? <SkeletonRows count={1} label="Cargando resumen...">
+                <div className="pos-v2-cash-closing__current">
+                  <p>
+                    <strong>
+                      <SkeletonText />
+                    </strong>
+                  </p>
+                  <p>
+                    <strong>
+                      <SkeletonText />
+                    </strong>
+                    <span>
+                      <SkeletonText />
+                    </span>
+                  </p>
+                </div>
+              </SkeletonRows> : null}
             {!loading ? (
               <div className="pos-v2-cash-closing__current">
                 {canManageClosings && <p><strong>Empleado:</strong> {employees.find(employee => String(employee.id) === selectedEmployeeId)?.fullName ?? "Sin seleccionar"}</p>}

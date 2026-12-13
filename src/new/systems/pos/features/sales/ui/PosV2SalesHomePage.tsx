@@ -1,4 +1,5 @@
-import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+
 import {authenticatedFetch as fetch} from '../../../../../core/api/sessionFetch';
 import { shareSaleTicket, type CompletedSale, type CompletedSaleLine } from "./saleTicket";
 import {isVariantAvailableForSale} from "../model/variantAvailability";
@@ -3228,14 +3229,7 @@ export const PosV2SalesHomePage = () => {
           aria-label="Barra de mesas"
         >
           {loadingTables ? (
-            <div
-              className="pos-v2-sales-home__tables-skeleton"
-              aria-hidden="true"
-            >
-              {Array.from({ length: 4 }).map((_, index) => (
-                <span key={`tables-skeleton-${index}`} />
-              ))}
-            </div>
+            <SkeletonRows count={4} label="Cargando mesas"><button type="button" disabled><SkeletonText /></button></SkeletonRows>
           ) : (
             <>
               <button
@@ -3302,14 +3296,7 @@ export const PosV2SalesHomePage = () => {
 
             <div className="pos-v2-sales-home__tables-modal-grid">
               {loadingTables ? (
-                <div
-                  className="pos-v2-sales-home__tables-skeleton"
-                  aria-hidden="true"
-                >
-                  {Array.from({ length: 6 }).map((_, index) => (
-                    <span key={`modal-table-skeleton-${index}`} />
-                  ))}
-                </div>
+                <SkeletonRows count={6} label="Cargando mesas"><button type="button" disabled><SkeletonText /></button></SkeletonRows>
               ) : (
                 visibleTables.map((table) => {
                   const isActive = String(table.id) === selectedTableId;

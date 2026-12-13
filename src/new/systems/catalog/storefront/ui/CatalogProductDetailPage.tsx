@@ -1,4 +1,5 @@
-import {LoadingSkeleton} from "../../../../core/ui/LoadingSkeleton";
+import {SkeletonRows, SkeletonText} from '../../../../core/ui/LayoutSkeleton';
+
 import "./CatalogProductDetailPage.css";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -312,7 +313,322 @@ export const CatalogProductDetailPage = () => {
   if (loading)
     return (
       <main className="catalog-v2-product mx-auto grid max-w-5xl gap-4 p-4">
-        <p className="text-[var(--text-secondary)]"><LoadingSkeleton variant="detail" label="Cargando producto..." /></p>
+        <SkeletonRows label="Cargando producto">
+            <section className="grid gap-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+              <div className="grid gap-2">
+                <div className="relative">
+                  <button
+                    className="group relative block w-full overflow-hidden rounded-xl"
+                    type="button"
+                    disabled
+                    tabIndex={-1}
+                  >
+                    <div
+                      className="h-[300px] w-full rounded-xl bg-[var(--bg-subtle)] object-cover transition-transform duration-200 group-hover:scale-[1.01] md:h-[390px]"
+                      data-skeleton-image="true"
+                    />
+                    <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white opacity-0 shadow transition-opacity group-hover:opacity-100">
+                      <SkeletonText />
+                    </span>
+                  </button>
+                  <button
+                    className="absolute left-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white"
+                    type="button"
+                    disabled
+                    tabIndex={-1}
+                  >
+                    <span className="rvk-layout-skeleton__icon" aria-hidden="true" />
+                  </button>
+                  <button
+                    className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white"
+                    type="button"
+                    disabled
+                    tabIndex={-1}
+                  >
+                    <span className="rvk-layout-skeleton__icon" aria-hidden="true" />
+                  </button>
+                  <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5">
+                    <button className="h-2 w-2 rounded-full bg-white/65" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                    <button className="h-2 w-2 rounded-full bg-white/65" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                    <button className="h-2 w-2 rounded-full bg-white/65" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                  </div>
+                </div>
+                <button
+                  className="w-fit rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-2 text-sm font-semibold text-[var(--text-primary)] shadow-sm transition hover:bg-[var(--bg-surface)]"
+                  type="button"
+                  disabled
+                  tabIndex={-1}
+                >
+                  <SkeletonText />
+                </button>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  <button className="overflow-hidden rounded-lg border" type="button" disabled tabIndex={-1}>
+                    <div className="h-14 w-14 object-cover" data-skeleton-image="true" />
+                  </button>
+                  <button className="overflow-hidden rounded-lg border" type="button" disabled tabIndex={-1}>
+                    <div className="h-14 w-14 object-cover" data-skeleton-image="true" />
+                  </button>
+                  <button className="overflow-hidden rounded-lg border" type="button" disabled tabIndex={-1}>
+                    <div className="h-14 w-14 object-cover" data-skeleton-image="true" />
+                  </button>
+                </div>
+              </div>
+              <article className="grid content-start gap-4">
+                <header className="space-y-1">
+                  <h1 className="text-2xl font-bold leading-tight text-[var(--text-primary)]">
+                    <SkeletonText />
+                  </h1>
+                  <p className="whitespace-pre-line text-sm text-[var(--text-secondary)]">
+                    <SkeletonText />
+                  </p>
+                </header>
+                <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-black uppercase tracking-[0.18em] text-[var(--text-muted)]">
+                        <SkeletonText />
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                        <strong className="text-3xl font-extrabold text-[var(--text-primary)]">
+                          <SkeletonText />
+                        </strong>
+                        <small className="text-sm font-semibold text-[var(--text-muted)] line-through">
+                          <SkeletonText />
+                        </small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="grid gap-2">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                    <SkeletonText />
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      className="rounded-full border px-3 py-1.5 text-sm font-semibold"
+                      type="button"
+                      disabled
+                      tabIndex={-1}
+                    >
+                      <SkeletonText />
+                    </button>
+                    <button
+                      className="rounded-full border px-3 py-1.5 text-sm font-semibold"
+                      type="button"
+                      disabled
+                      tabIndex={-1}
+                    >
+                      <SkeletonText />
+                    </button>
+                    <button
+                      className="rounded-full border px-3 py-1.5 text-sm font-semibold"
+                      type="button"
+                      disabled
+                      tabIndex={-1}
+                    >
+                      <SkeletonText />
+                    </button>
+                    <button
+                      className="rounded-full border px-3 py-1.5 text-sm font-semibold"
+                      type="button"
+                      disabled
+                      tabIndex={-1}
+                    >
+                      <SkeletonText />
+                    </button>
+                  </div>
+                </div>
+                <div className="grid gap-2">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                    <SkeletonText />
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      className="rounded-full border px-3 py-1.5 text-sm font-semibold"
+                      type="button"
+                      disabled
+                      tabIndex={-1}
+                    >
+                      <SkeletonText />
+                    </button>
+                    <button
+                      className="rounded-full border px-3 py-1.5 text-sm font-semibold"
+                      type="button"
+                      disabled
+                      tabIndex={-1}
+                    >
+                      <SkeletonText />
+                    </button>
+                    <button
+                      className="rounded-full border px-3 py-1.5 text-sm font-semibold"
+                      type="button"
+                      disabled
+                      tabIndex={-1}
+                    >
+                      <SkeletonText />
+                    </button>
+                  </div>
+                </div>
+                <div className="grid gap-2">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+                    <SkeletonText />
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      className="rounded-full border px-3 py-1.5 text-sm font-semibold"
+                      type="button"
+                      disabled
+                      tabIndex={-1}
+                    >
+                      <SkeletonText />
+                    </button>
+                    <button
+                      className="rounded-full border px-3 py-1.5 text-sm font-semibold"
+                      type="button"
+                      disabled
+                      tabIndex={-1}
+                    >
+                      <SkeletonText />
+                    </button>
+                    <button
+                      className="rounded-full border px-3 py-1.5 text-sm font-semibold"
+                      type="button"
+                      disabled
+                      tabIndex={-1}
+                    >
+                      <SkeletonText />
+                    </button>
+                  </div>
+                </div>
+                <section className="catalog-product-wholesale">
+                  <header>
+                    <div>
+                      <span className="catalog-product-wholesale__eyebrow">
+                        <SkeletonText />
+                      </span>
+                      <h2>
+                        <SkeletonText />
+                      </h2>
+                    </div>
+                    <span className="catalog-product-wholesale__count">
+                      <SkeletonText />
+                    </span>
+                  </header>
+                  <p>
+                    <SkeletonText />
+                  </p>
+                  <div className="catalog-product-wholesale__table">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <small className="catalog-product-wholesale__applied">
+                              <SkeletonText />
+                            </small>
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <small className="catalog-product-wholesale__applied">
+                              <SkeletonText />
+                            </small>
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <small className="catalog-product-wholesale__applied">
+                              <SkeletonText />
+                            </small>
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="catalog-product-wholesale__hint">
+                    <SkeletonText />
+                  </p>
+                </section>
+                <div className="flex items-center gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2">
+                  <button
+                    className="grid h-9 w-9 place-items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-lg text-[var(--text-primary)]"
+                    type="button"
+                    disabled
+                    tabIndex={-1}
+                  >
+                    <SkeletonText />
+                  </button>
+                  <input
+                    className="h-9 w-16 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-center text-base font-bold text-[var(--text-primary)]"
+                    type="number"
+                    disabled
+                    aria-hidden="true"
+                  />
+                  <button
+                    className="grid h-9 w-9 place-items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-lg text-[var(--text-primary)]"
+                    type="button"
+                    disabled
+                    tabIndex={-1}
+                  >
+                    <SkeletonText />
+                  </button>
+                </div>
+                <p className="text-sm font-medium text-red-500">
+                  <SkeletonText />
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <button
+                    className="min-h-11 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--text-inverse)]"
+                    type="button"
+                    disabled
+                    tabIndex={-1}
+                  >
+                    <SkeletonText />
+                  </button>
+                  <button
+                    className="min-h-11 rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 text-sm font-bold text-[var(--text-primary)]"
+                    type="button"
+                    disabled
+                    tabIndex={-1}
+                  >
+                    <SkeletonText />
+                  </button>
+                </div>
+              </article>
+            </section>
+          </SkeletonRows>
       </main>
     );
   if (!product)

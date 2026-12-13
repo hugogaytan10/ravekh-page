@@ -164,7 +164,7 @@ export const PosV2CatalogPage = () => {
             <p>Activa o desactiva los campos que se mostrarán al cliente en el formulario de pedido.</p>
           </header>
           <form className="pos-v2-catalog__shipping-form" onSubmit={handleSaveShippingOptions}>
-            {shippingLoading ? <p><LoadingSkeleton variant="form" label="Cargando configuración..." /></p> : null}
+            {shippingLoading ? <p><LoadingSkeleton variant="inline" label="Cargando configuración..." /></p> : null}
             <div className="pos-v2-catalog__shipping-grid">
               {SHIPPING_OPTION_FIELDS.map((field) => (
                 <label key={field.key} className="pos-v2-catalog__switch-card">

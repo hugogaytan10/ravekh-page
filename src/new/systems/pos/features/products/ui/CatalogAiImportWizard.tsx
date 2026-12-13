@@ -2866,7 +2866,7 @@ export const CatalogAiImportWizard = ({
           >
             <div className="catalog-ai-wizard__busy-sweep" aria-hidden="true" />
             <div className="catalog-ai-wizard__busy-card">
-              <LoadingSkeleton variant="cards" label={busyState.title} />
+              <LoadingSkeleton variant="inline" label={busyState.title} />
 
               <span className="catalog-ai-wizard__busy-eyebrow">
                 {busyState.eyebrow}

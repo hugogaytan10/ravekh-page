@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../core/ui/LoadingSkeleton";
 import { FiChevronDown, FiChevronRight } from "react-icons/fi";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -477,7 +478,24 @@ export const CatalogOrderInfoPage = () => {
         {generalError ? <p className="catalog-v2-order-info__error" role="alert">{generalError}</p> : null}
         {checkoutOptionsFailed && <button type="button" onClick={() => {setGeneralError(null); setCheckoutAttempt(value => value + 1);}}>Reintentar carga de opciones</button>}
         {stripeOrderError && <button type="button" disabled={submitting} onClick={() => {setStripeOrderError(false); setStripeReturnHandled(false);}}>Reintentar registro del pedido</button>}
-        {checkoutOptionsLoading ? <p><LoadingSkeleton variant="form" label="Preparando las opciones del pedido…" /></p> : null}
+        {checkoutOptionsLoading ? <SkeletonRows label="Preparando las opciones del pedido…">
+            <section className="card open">
+              <div className="grid">
+                <label>
+                  <SkeletonText />
+                  <input disabled />
+                </label>
+                <label>
+                  <SkeletonText />
+                  <input disabled />
+                </label>
+                <label className="full">
+                  <SkeletonText />
+                  <input disabled />
+                </label>
+              </div>
+            </section>
+          </SkeletonRows> : null}
 
         {!checkoutOptionsLoading && checkoutOptions.ContactInformation ? (
           <article className="card open">

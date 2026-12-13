@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { OnlineStoreTools } from "./OnlineStoreTools";
 import { posMoneyFormatter } from "../../../shared/config/posCurrency";
@@ -254,9 +255,38 @@ export const PosV2OnlineOrdersPage = () => {
         {error ? <p className="pos-v2-online-orders__error">{error}</p> : null}
         {toast ? <p className={`pos-v2-online-orders__toast is-${toast.type}`}>{toast.message}</p> : null}
         {loading ? (
-          <div className="pos-v2-online-orders__skeletons" aria-hidden="true">
-            {Array.from({ length: 3 }).map((_, index) => <span key={`skeleton-order-${index}`} />)}
-          </div>
+          <ul><SkeletonRows count={3} label="Cargando pedidos">
+              <li>
+                <div className="pos-v2-online-orders__item-head">
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <span className="status status-">
+                    <SkeletonText />
+                  </span>
+                </div>
+                <span>
+                  <SkeletonText />
+                </span>
+                <small>
+                  <SkeletonText />
+                </small>
+                <small>
+                  <SkeletonText />
+                </small>
+                <div className="pos-v2-online-orders__actions">
+                  <button className="is-light" type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+            </SkeletonRows></ul>
         ) : null}
 
         {!loading ? (
@@ -298,7 +328,7 @@ export const PosV2OnlineOrdersPage = () => {
         {(selectedOrder || detailLoading) ? (
           <section className="pos-v2-online-orders__modal" role="dialog" aria-modal="true" aria-label="Detalle de pedido online" onClick={() => setSelectedOrder(null)}>
             <article className="is-sheet" onClick={(event) => event.stopPropagation()}>
-              {detailLoading ? <p><LoadingSkeleton variant="detail" label="Cargando detalle..." /></p> : null}
+              {detailLoading ? <p><LoadingSkeleton variant="inline" label="Cargando detalle..." /></p> : null}
               {selectedOrder ? (
                 <>
                   <header>

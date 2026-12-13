@@ -42,7 +42,7 @@ const PosV2CrmPage = lazy(() => import("../features/crm/ui/PosV2CrmPage").then(m
 
 const withAuth = (element: JSX.Element) => (
   <PosV2RequireAuth>
-    <Suspense fallback={<LoadingSkeleton variant="cards" label="Cargando pantalla" />}>{element}</Suspense>
+    <Suspense fallback={<LoadingSkeleton variant="inline" label="Cargando pantalla" />}>{element}</Suspense>
   </PosV2RequireAuth>
 );
 

@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {
   useCallback,
@@ -505,7 +506,19 @@ export const CatalogProductChatModal = ({
             <div className="catalog-product-chat__messages" aria-live="polite">
               {busyAction === "starting" ? (
                 <div className="catalog-product-chat__empty">
-                  <LoadingSkeleton variant="messages" label="Preparando una conversación segura…" />
+                  <SkeletonRows count={3} label="Preparando una conversación segura…">
+                      <article className="catalog-product-chat__message is-">
+                        <div className="catalog-product-chat__avatar"></div>
+                        <div>
+                          <p>
+                            <SkeletonText />
+                          </p>
+                          <time>
+                            <SkeletonText />
+                          </time>
+                        </div>
+                      </article>
+                    </SkeletonRows>
                 </div>
               ) : null}
 
@@ -540,7 +553,19 @@ export const CatalogProductChatModal = ({
 
               {busyAction === "sending" ? (
                 <div className="catalog-product-chat__typing">
-                  <LoadingSkeleton variant="messages" label="El asistente está escribiendo" />
+                  <SkeletonRows count={3} label="El asistente está escribiendo">
+                      <article className="catalog-product-chat__message is-">
+                        <div className="catalog-product-chat__avatar"></div>
+                        <div>
+                          <p>
+                            <SkeletonText />
+                          </p>
+                          <time>
+                            <SkeletonText />
+                          </time>
+                        </div>
+                      </article>
+                    </SkeletonRows>
                 </div>
               ) : null}
 

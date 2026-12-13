@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../../core/ui/LoadingSkeleton";
 import {authenticatedFetch as fetch} from '../../../../../../core/api/sessionFetch';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
@@ -631,7 +632,29 @@ export const PosV2TableZonesPage = () => {
           </header>
           <ul>
             {loadingZones ? (
-              <li className="is-skeleton" aria-hidden="true"><span /><span /><span /></li>
+              <SkeletonRows count={3} label="Cargando zonas">
+                  <li>
+                    <div>
+                      <strong>
+                        <SkeletonText />
+                      </strong>
+                      <span>
+                        <SkeletonText />
+                      </span>
+                    </div>
+                    <div className="pos-v2-table-zones__actions">
+                      <button className="is-secondary-chip" type="button" disabled tabIndex={-1}>
+                        <SkeletonText />
+                      </button>
+                      <button className="is-secondary-chip" type="button" disabled tabIndex={-1}>
+                        <SkeletonText />
+                      </button>
+                      <button className="is-danger" type="button" disabled tabIndex={-1}>
+                        <SkeletonText />
+                      </button>
+                    </div>
+                  </li>
+                </SkeletonRows>
             ) : null}
             {!loadingZones && filteredZones.length === 0 ? <li className="is-empty">Sin zonas registradas.</li> : filteredZones.map((zone) => (
               <li key={zone.id} className={selectedZoneId === String(zone.id) ? "is-editing" : ""}>
@@ -676,7 +699,26 @@ export const PosV2TableZonesPage = () => {
           </header>
 
           <ul>
-            {loadingTables ? <li className="is-skeleton" aria-hidden="true"><span /><span /><span /></li> : null}
+            {loadingTables ? <SkeletonRows count={3} label="Cargando mesas">
+                <li>
+                  <div>
+                    <strong>
+                      <SkeletonText />
+                    </strong>
+                    <span>
+                      <SkeletonText />
+                    </span>
+                  </div>
+                  <div className="pos-v2-table-zones__actions">
+                    <button className="is-secondary" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                    <button className="is-danger" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                  </div>
+                </li>
+              </SkeletonRows> : null}
             {!loadingTables && filteredTables.length === 0 ? <li className="is-empty">Sin mesas para la zona seleccionada.</li> : filteredTables.map((table) => (
               <li key={table.id} className={tableEditId === table.id ? "is-editing" : ""}>
                 <div>

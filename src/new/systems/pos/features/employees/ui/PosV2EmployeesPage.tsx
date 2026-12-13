@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {FeatureUnlockModal} from '../../../shared/ui/FeatureUnlockModal';
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -204,7 +205,82 @@ export const PosV2EmployeesPage = () => {
 
         {error ? <p className="pos-v2-employees__error">{error}</p> : null}
         {toast ? <p className="pos-v2-employees__toast" role="status">{toast}</p> : null}
-        {loading ? <p><LoadingSkeleton variant="list" label="Cargando empleados..." /></p> : null}
+        {loading ? <SkeletonRows count={1} label="Cargando empleados...">
+            <ul>
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-employees__actions">
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button className="is-danger" type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-employees__actions">
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button className="is-danger" type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-employees__actions">
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button className="is-danger" type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+            </ul>
+          </SkeletonRows> : null}
 
         {!loading ? (
           <ul>

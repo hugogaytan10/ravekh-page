@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {usePosCrmVisibility} from "../../../shared/hooks/usePosCrmVisibility";
 import { FiShoppingBag, FiMapPin, FiUsers, FiCreditCard, FiUserCheck, FiGift, FiCamera, FiPrinter, FiDollarSign, FiSettings, FiTrendingUp, FiHelpCircle, FiChevronRight } from "react-icons/fi";
@@ -850,7 +851,49 @@ export const PosV2MorePage = () => {
             </div>
 
             {catalogBranchesLoading ? (
-              <div className="pos-v2-more__catalog-status"><LoadingSkeleton variant="list" label="Cargando sucursales…" /></div>
+              <div className="pos-v2-more__catalog-status"><SkeletonRows count={1} label="Cargando sucursales…">
+                  <div className="pos-v2-more__catalog-branches">
+                    <button className="pos-v2-more__catalog-branch" type="button" disabled tabIndex={-1}>
+                      <span className="pos-v2-more__catalog-branch-name">
+                        <small>
+                          <SkeletonText />
+                        </small>
+                      </span>
+                      <span className="pos-v2-more__catalog-branch-state">
+                        <SkeletonText />
+                      </span>
+                      <small className="pos-v2-more__catalog-branch-url">
+                        <SkeletonText />
+                      </small>
+                    </button>
+                    <button className="pos-v2-more__catalog-branch" type="button" disabled tabIndex={-1}>
+                      <span className="pos-v2-more__catalog-branch-name">
+                        <small>
+                          <SkeletonText />
+                        </small>
+                      </span>
+                      <span className="pos-v2-more__catalog-branch-state">
+                        <SkeletonText />
+                      </span>
+                      <small className="pos-v2-more__catalog-branch-url">
+                        <SkeletonText />
+                      </small>
+                    </button>
+                    <button className="pos-v2-more__catalog-branch" type="button" disabled tabIndex={-1}>
+                      <span className="pos-v2-more__catalog-branch-name">
+                        <small>
+                          <SkeletonText />
+                        </small>
+                      </span>
+                      <span className="pos-v2-more__catalog-branch-state">
+                        <SkeletonText />
+                      </span>
+                      <small className="pos-v2-more__catalog-branch-url">
+                        <SkeletonText />
+                      </small>
+                    </button>
+                  </div>
+                </SkeletonRows></div>
             ) : null}
 
             {catalogBranchesError ? (

@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {authenticatedFetch as fetch} from '../../../../../core/api/sessionFetch';
 import {CouponBranchScope} from "./CouponBranchScope";
@@ -845,7 +846,34 @@ export const PosV2LoyaltyPage = () => {
               Pantalla top clientes
             </button>
           </div>
-          {loadingVisits ? <p role="status"><LoadingSkeleton variant="list" label="Cargando clientes frecuentes…" /></p> : null}
+          {loadingVisits ? <SkeletonRows count={3} label="Cargando clientes frecuentes…">
+              <article className="pos-v2-loyalty__row-card">
+                <div className="pos-v2-loyalty__row-head">
+                  <p>
+                    <SkeletonText />
+                  </p>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                </div>
+                <div className="pos-v2-loyalty__progress">
+                  <span
+                    style={{width: `${getVisitCycleProgress(visit.totalVisits, visit.minVisits).progressPercent}%`}}
+                  >
+                    <SkeletonText />
+                  </span>
+                </div>
+                <small>
+                  <SkeletonText />
+                </small>
+                <small>
+                  <SkeletonText />
+                </small>
+                <button className="pos-v2-loyalty__ghost-btn" type="button" disabled tabIndex={-1}>
+                  <SkeletonText />
+                </button>
+              </article>
+            </SkeletonRows> : null}
           {visitError ? <p className="pos-v2-loyalty__error" role="alert">{visitError}</p> : null}
           <div className="pos-v2-loyalty__detail">
             {topClients.map((visit) => (
@@ -899,7 +927,34 @@ export const PosV2LoyaltyPage = () => {
                   />
                 </label>
               </form>
-              <p>{loadingCoupons ? <LoadingSkeleton variant="cards" label="Cargando cupones..." /> : `${couponList.length} cupón(es) encontrados.`}</p>
+              <div>{loadingCoupons ? <SkeletonRows count={3} label="Cargando cupones">
+                  <article className="pos-v2-loyalty__row-card">
+                    <div className="pos-v2-loyalty__row-head">
+                      <p>
+                        <SkeletonText />
+                      </p>
+                      <strong>
+                        <SkeletonText />
+                      </strong>
+                    </div>
+                    <div className="pos-v2-loyalty__progress">
+                      <span
+                        style={{width: `${getVisitCycleProgress(visit.totalVisits, visit.minVisits).progressPercent}%`}}
+                      >
+                        <SkeletonText />
+                      </span>
+                    </div>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <button className="pos-v2-loyalty__ghost-btn" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                  </article>
+                </SkeletonRows> : `${couponList.length} cupón(es) encontrados.`}</div>
               <div className="pos-v2-loyalty__modal-grid">
                 {couponList.filter((entry) => entry.description.toLowerCase().includes(modalCouponQuery.trim().toLowerCase())).map((entry) => {
                   const isActive = isCouponActive(entry);
@@ -953,7 +1008,34 @@ export const PosV2LoyaltyPage = () => {
                 <button type="button" onClick={() => setIsTopClientsModalOpen(false)} aria-label="Cerrar top clientes">×</button>
               </div>
               <p>Resumen completo de recurrencia y última visita.</p>
-              {loadingVisits ? <p role="status"><LoadingSkeleton variant="list" label="Cargando clientes frecuentes…" /></p> : null}
+              {loadingVisits ? <SkeletonRows count={3} label="Cargando clientes frecuentes…">
+                  <article className="pos-v2-loyalty__row-card">
+                    <div className="pos-v2-loyalty__row-head">
+                      <p>
+                        <SkeletonText />
+                      </p>
+                      <strong>
+                        <SkeletonText />
+                      </strong>
+                    </div>
+                    <div className="pos-v2-loyalty__progress">
+                      <span
+                        style={{width: `${getVisitCycleProgress(visit.totalVisits, visit.minVisits).progressPercent}%`}}
+                      >
+                        <SkeletonText />
+                      </span>
+                    </div>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <button className="pos-v2-loyalty__ghost-btn" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                  </article>
+                </SkeletonRows> : null}
               {visitError ? <p className="pos-v2-loyalty__error" role="alert">{visitError}</p> : null}
               <div className="pos-v2-loyalty__modal-grid">
                 {topClients.map((visit) => (
@@ -985,7 +1067,34 @@ export const PosV2LoyaltyPage = () => {
                 <h3>Visitas de {historyCustomer.userName}</h3>
                 <button type="button" onClick={()=>setHistoryCustomer(null)} aria-label="Cerrar historial">×</button>
               </div>
-              {historyLoading ? <p role="status"><LoadingSkeleton variant="list" label="Cargando visitas…" /></p> : historyError ? <p role="alert">{historyError}</p> : (
+              {historyLoading ? <SkeletonRows count={3} label="Cargando visitas…">
+                  <article className="pos-v2-loyalty__row-card">
+                    <div className="pos-v2-loyalty__row-head">
+                      <p>
+                        <SkeletonText />
+                      </p>
+                      <strong>
+                        <SkeletonText />
+                      </strong>
+                    </div>
+                    <div className="pos-v2-loyalty__progress">
+                      <span
+                        style={{width: `${getVisitCycleProgress(visit.totalVisits, visit.minVisits).progressPercent}%`}}
+                      >
+                        <SkeletonText />
+                      </span>
+                    </div>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <button className="pos-v2-loyalty__ghost-btn" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                  </article>
+                </SkeletonRows> : historyError ? <p role="alert">{historyError}</p> : (
                 <div className="pos-v2-loyalty__detail">
                   {customerVisits.map((visit,index)=><article key={visit.Id ?? index} className="pos-v2-loyalty__row-card">
                     <p>{visit.BranchName || "Sucursal no registrada"}</p>

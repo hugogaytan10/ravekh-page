@@ -1,4 +1,5 @@
-import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCouponsTheme } from "../interface/useCouponsTheme";
@@ -228,7 +229,81 @@ const VisitHistoryPage: React.FC = () => {
               className="rounded-2xl px-5 py-4 shadow-[0_14px_28px_rgba(0,0,0,0.2)] border text-center"
               style={{ backgroundColor: theme.surface, color: theme.textPrimary, borderColor: theme.border }}
             >
-              <p className="text-sm font-semibold"><LoadingSkeleton variant="list" label="Cargando historial..." /></p>
+              <SkeletonRows count={3} label="Cargando historial...">
+                  <section className="rounded-2xl px-5 py-4 shadow-[0_14px_28px_rgba(0,0,0,0.2)] border">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-base font-extrabold">
+                        <SkeletonText />
+                      </p>
+                      <span className="text-xs font-semibold">
+                        <SkeletonText />
+                      </span>
+                    </div>
+                    <div className="mt-3 rounded-xl px-3 py-3">
+                      <div className="flex items-center justify-between text-xs font-semibold">
+                        <span>
+                          <SkeletonText />
+                        </span>
+                        <span>
+                          <SkeletonText />
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{width: `${progress.progress}%`}}
+                        ></div>
+                      </div>
+                      <p className="mt-2 text-xs font-semibold">
+                        <SkeletonText />
+                      </p>
+                      <p className="mt-1 text-xs font-semibold">
+                        <SkeletonText />
+                      </p>
+                    </div>
+                    <ul className="mt-3 space-y-2">
+                      <li className="flex items-center justify-between gap-3 rounded-xl px-3 py-2">
+                        <div>
+                          <p className="text-sm font-semibold">
+                            <SkeletonText />
+                          </p>
+                          <p className="text-[11px] font-semibold">
+                            <SkeletonText />
+                          </p>
+                        </div>
+                        <span className="rounded-full px-2 py-1 text-[11px] font-semibold">
+                          <SkeletonText />
+                        </span>
+                      </li>
+                      <li className="flex items-center justify-between gap-3 rounded-xl px-3 py-2">
+                        <div>
+                          <p className="text-sm font-semibold">
+                            <SkeletonText />
+                          </p>
+                          <p className="text-[11px] font-semibold">
+                            <SkeletonText />
+                          </p>
+                        </div>
+                        <span className="rounded-full px-2 py-1 text-[11px] font-semibold">
+                          <SkeletonText />
+                        </span>
+                      </li>
+                      <li className="flex items-center justify-between gap-3 rounded-xl px-3 py-2">
+                        <div>
+                          <p className="text-sm font-semibold">
+                            <SkeletonText />
+                          </p>
+                          <p className="text-[11px] font-semibold">
+                            <SkeletonText />
+                          </p>
+                        </div>
+                        <span className="rounded-full px-2 py-1 text-[11px] font-semibold">
+                          <SkeletonText />
+                        </span>
+                      </li>
+                    </ul>
+                  </section>
+                </SkeletonRows>
             </section>
           ) : null}
 
