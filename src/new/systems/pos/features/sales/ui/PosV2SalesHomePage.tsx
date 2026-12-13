@@ -2372,16 +2372,26 @@ export const PosV2SalesHomePage = () => {
             })}
           </div>
 
-          {loadingProducts ? (
-            <p className="pos-v2-sales-home__empty"><LoadingSkeleton variant="cards" label="Cargando productos…" /></p>
-          ) : null}
-
-          {productsError ? (
+{productsError ? (
             <p className="pos-v2-sales-home__error">{productsError}</p>
           ) : null}
           <div
             className={`pos-v2-sales-home__products ${isGrid ? "is-grid" : "is-list"}`}
           >
+            {loadingProducts && filteredProducts.length === 0 ? Array.from({length: 8}, (_, index) => (
+              <article key={index} className={`pos-v2-sales-home__product-card pos-v2-sales-home__product-skeleton ${!isGrid ? "is-list-item" : ""}`} aria-label="Cargando productos" aria-busy="true">
+                <div className="pos-v2-sales-home__product-image-placeholder" aria-hidden="true" />
+                <div className="pos-v2-sales-home__product-content" aria-hidden="true">
+                  <p className="pos-v2-sales-home__product-category"><span className="pos-v2-sales-home__skeleton-text">Categoría</span></p>
+                  <h3><span className="pos-v2-sales-home__skeleton-text">Nombre del producto</span></h3>
+                  <small><span className="pos-v2-sales-home__skeleton-text">Disponibles</span></small>
+                </div>
+                <div className="pos-v2-sales-home__product-side" aria-hidden="true">
+                  <strong><span className="pos-v2-sales-home__skeleton-text">$000.00</span></strong>
+                  <button type="button" disabled tabIndex={-1}><span className="pos-v2-sales-home__skeleton-text">Agregar</span></button>
+                </div>
+              </article>
+            )) : null}
             {filteredProducts.map((product) => {
               const sellableVariants = product.variants.filter(
                 (variant) => variant.stock === null || variant.stock > 0,
