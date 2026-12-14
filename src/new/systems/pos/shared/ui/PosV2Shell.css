@@ -157,7 +157,7 @@
 }
 
 .pos-v2-shell__nav-item.is-active {
-  color: var(--pos-v2-accent);
+  color: var(--pos-v2-accent-text);
   background: rgba(109, 1, 209, 0.07);
 }
 

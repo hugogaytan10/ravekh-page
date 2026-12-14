@@ -121,8 +121,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 12px;
-  background: #ede9fe;
-  color: #6d01d1;
+  background: var(--pos-v2-background);
+  color: var(--pos-v2-text);
 }
 .pos-v2-loyalty__home-actions small { color: #64748b; }
 .pos-v2-loyalty__card--dynamic { width: min(100%, 560px); justify-self: center; }
