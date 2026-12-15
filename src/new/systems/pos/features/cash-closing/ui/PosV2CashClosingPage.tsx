@@ -44,7 +44,7 @@ export const PosV2CashClosingPage = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string>("");
-  const hasSalesToClose = currentTotal > 0;
+  const hasSalesToClose = currentTotal !== 0;
   const { runWithPlanAccess, blockedAction, closeBlockedActionModal, goToUpgradePlan, checkingPlanAccess } = usePlanActionGuard();
 
   const page = useMemo(() => {
@@ -151,7 +151,7 @@ export const PosV2CashClosingPage = () => {
     }
 
     if (!hasSalesToClose) {
-      setError("No hay ventas acumuladas para cerrar caja.");
+      setError("No hay importes pendientes para cerrar caja.");
       return;
     }
 
@@ -165,9 +165,9 @@ export const PosV2CashClosingPage = () => {
         const preview = await page.loadCurrentPreview(employeeId, session.token);
         if (readActivePosBranchId() !== branchAtStart) throw new Error("La sucursal cambió. Vuelve a consultar el corte.");
         const normalizedTotal = preview.total;
-        if (!Number.isFinite(normalizedTotal) || normalizedTotal <= 0) {
+        if (!Number.isFinite(normalizedTotal) || normalizedTotal === 0) {
           setCurrentTotal(0);
-          setError("No hay ventas acumuladas para cerrar caja.");
+          setError("No hay importes pendientes para cerrar caja.");
           return;
         }
         await page.register({ employeeId }, session.token);

@@ -1,6 +1,7 @@
 import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {mexicoReportDate, useDayOnlyReports} from "../../../shared/hooks/useDayOnlyReports";
+import {OrderCancellationDialog,OrderCancellationHistory} from "./OrderCancellationDialog";
 import { loadReportTicket, renderReportTicket } from "./reportTicket";
 import { readTicketCustomization } from "../../../shared/config/posTicket";
 import { readPosPrinters, getDefaultPosPrinter } from "../../../shared/config/posPrinters";
@@ -199,6 +200,8 @@ export const PosV2ReportingPage = () => {
   const [series, setSeries] = useState<IncomePoint[]>([]);
   const [sales, setSales] = useState<ReportSale[]>([]);
   const [selectedPoint, setSelectedPoint] = useState<TrendPoint | null>(null);
+  const [cancellationRevision,setCancellationRevision]=useState(0);
+  const [cancelOrderId,setCancelOrderId] = useState<number|null>(null);
   const [loading, setLoading] = useState(false);
   const [salesLoading, setSalesLoading] = useState(false);
   const [topChartsLoading, setTopChartsLoading] = useState(false);
@@ -1212,7 +1215,7 @@ export const PosV2ReportingPage = () => {
                           <td>{sale.employeeName ?? "Sin empleado"}</td>
                           <td>{sale.products.map((product) => `${product.quantity}x ${product.itemName}`).join(", ") || "Sin detalle"}</td>
                           <td>{moneyFormatter.format(sale.total)}</td>
-                          <td><button type="button" onClick={() => void reprintTicket(sale)}>Reimprimir</button></td>
+                          <td><button type="button" onClick={() => void reprintTicket(sale)}>Reimprimir</button>{sale.type.toUpperCase()==="ORDER"&&<button type="button" onClick={()=>setCancelOrderId(sale.id)}>Cancelar venta</button>}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1421,6 +1424,8 @@ export const PosV2ReportingPage = () => {
 
         </section>
 
+        <OrderCancellationHistory token={cleanToken} revision={cancellationRevision} onSelect={setCancelOrderId}/>
+        {cancelOrderId!==null&&<OrderCancellationDialog key={`${cleanToken}:${cancelOrderId}`} orderId={cancelOrderId} token={cleanToken} onClose={()=>setCancelOrderId(null)} onCancelled={()=>{setCancellationRevision(value=>value+1);void loadReporting();void loadSales();void loadTopCharts();void loadSalesTickets();}}/>}
         {selectedPoint ? (
           <section className="pos-v2-reporting__modal" role="dialog" aria-modal="true" aria-label="Detalle de punto de ingreso" onClick={() => setSelectedPoint(null)}>
             <article onClick={(event) => event.stopPropagation()}>

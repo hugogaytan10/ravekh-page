@@ -4,13 +4,17 @@ import {useEffect, useMemo, useRef, useState} from "react";
 import {Link, Navigate} from "react-router-dom";
 import {FetchHttpClient} from "../../../../../core/api/FetchHttpClient";
 import {POS_V2_PATHS} from "../../../routing/PosV2Paths";
+import {readActivePosBranchId, POS_BRANCH_UPDATED_EVENT} from "../../../shared/config/posBranch";
 import {getPosApiBaseUrl} from "../../../shared/config/posEnv";
 import {readPosSessionSnapshot, getPosAttendanceRole} from "../../../shared/config/posSession";
 import {PosV2Shell} from "../../../shared/ui/PosV2Shell";
 import "./PosV2AttendancePage.css";
 
 type Action = "CLOCK_IN" | "BREAK_START" | "BREAK_END" | "CLOCK_OUT";
-type Punch = {id:string; action:Action; occurredAt:string};
+type BreakCash = {countedCash:number|null; currency:string; decision:'CLOSE'|'SKIP'|'LEGACY'; closingId:string|null; totals:{MoneyTipe:string; total:number}[]};
+type BreakPreview = {branchId:number; currency:string; totals:{MoneyTipe:string; total:number}[]; revision:string|null; requestedBranchId:number};
+type BreakChoice = {decision:'CLOSE'|'SKIP'; countedCash:number; acceptResponsibility:boolean};
+type Punch = {id:string; action:Action; occurredAt:string; breakCash?:BreakCash|null};
 type Attendance = {cashShift?: {openingCash:number; currency:string; endedAt:string|null; closingId:string|null}|null; events:Punch[]; revision:string|null; nextActions:Action[]};
 type Staff = {id:number; name:string; role:string; active:number};
 type HistoryPage = {events:Punch[]; nextCursor:string|null};
@@ -34,6 +38,11 @@ function History({events}: {events:Punch[]}) {
   return <ul className="pos-attendance__history">{events.map(event => <li key={event.id}>
     <strong>{movements[event.action]}</strong>
     <time dateTime={event.occurredAt}>{new Date(event.occurredAt).toLocaleString("es-MX")}</time>
+    {event.breakCash && <div className="pos-attendance__cash-history">
+      <span>{event.breakCash.countedCash === null ? "Efectivo sin contar (versión anterior)" : `Efectivo contado: ${Number(event.breakCash.countedCash).toFixed(2)} ${event.breakCash.currency}`}</span>
+      <span>{event.breakCash.decision === "CLOSE" ? `Corte #${event.breakCash.closingId} registrado` : event.breakCash.decision === "SKIP" ? "Sin corte, bajo su responsabilidad" : "Sin corte, registrado desde una versión anterior"}</span>
+      <span>Total pendiente al descansar: {event.breakCash.totals.map(item=>`${Number(item.total).toFixed(2)} ${item.MoneyTipe}`).join(" · ") || `0.00 ${event.breakCash.currency}`}</span>
+    </div>}
   </li>)}</ul>;
 }
 
@@ -44,8 +53,8 @@ export function PosV2AttendancePage() {
   return <PosV2Shell title="Mi asistencia">
     <div className="pos-attendance">
       <Link to={POS_V2_PATHS.more}>Volver a Más</Link>
-      <PersonalAttendance token={token} />
-      {role === "ADMINISTRADOR" && <TeamAttendance token={token} />}
+      <PersonalAttendance key={token} token={token} />
+      {role === "ADMINISTRADOR" && <TeamAttendance key={token} token={token} />}
     </div>
   </PosV2Shell>;
 }
@@ -57,8 +66,9 @@ function useAttendanceApi(token:string) {
       get: <T,>(path:string, before?:string) => client.request<T>({
         path, method:"GET", token, skipBranchHeader:true, query:{before},
       }),
-      record: (action:Action, revision:string|null, openingCash?:number) => client.request<Attendance>({
-        path:endpoint, method:"POST", token, body:{action,revision,...(action === "CLOCK_IN" && openingCash !== undefined ? {openingCash} : {})},
+      preview: (branchId:number) => client.request<Omit<BreakPreview,"requestedBranchId">>({path:endpoint+"/break-preview",method:"POST",token,branchId,body:{}}),
+      record: (action:Action, revision:string|null, openingCash?:number, breakCash?:BreakChoice, branchId?:number) => client.request<Attendance>({
+        path:endpoint, method:"POST", token, branchId, body:{action,revision,...(action === "CLOCK_IN" && openingCash !== undefined ? {openingCash} : {}),...(breakCash ? {breakCash} : {})},
       }),
     };
   },[token]);
@@ -66,6 +76,11 @@ function useAttendanceApi(token:string) {
 
 function PersonalAttendance({token}: {token:string}) {
   const api = useAttendanceApi(token);
+  const role = getPosAttendanceRole(token);
+  const canAssignCashFund = role === "ADMINISTRADOR" || role === "GERENTE";
+  const [breakPreview,setBreakPreview] = useState<BreakPreview|null>(null);
+  const [countedCash,setCountedCash] = useState("");
+  const [acceptSkip,setAcceptSkip] = useState(false);
   const [data,setData] = useState<Attendance|null>(null);
   const [busy,setBusy] = useState(true);
   const [error,setError] = useState("");
@@ -87,8 +102,33 @@ function PersonalAttendance({token}: {token:string}) {
     return () => { active = false; };
   },[api,refresh]);
 
-  const record = async (action:Action) => {
+  useEffect(()=> {
+    const reset = ()=>{setBreakPreview(null);setRefresh(value=>value+1);};
+    window.addEventListener(POS_BRANCH_UPDATED_EVENT,reset);
+    return ()=>window.removeEventListener(POS_BRANCH_UPDATED_EVENT,reset);
+  },[]);
+
+  const startBreak = async()=> {
     if (!data || busy || inFlight.current) return;
+    inFlight.current=true;setBusy(true);setError("");setNotice("");
+    const branchId = readActivePosBranchId();
+    try {
+      const preview = await api.preview(branchId);
+      if (readActivePosBranchId() !== branchId) {setError("La sucursal cambió. Vuelve a consultar tu caja.");return;}
+      if (preview.revision !== data.revision) {setRefresh(value=>value+1);setError("Tu asistencia cambió. Revisa el estado actual.");return;}
+      setCountedCash("");setAcceptSkip(false);setBreakPreview({...preview,requestedBranchId:branchId});
+    } catch(cause) {setError(showError(cause,"No se pudo consultar tu caja."));}
+    finally {inFlight.current=false;setBusy(false);}
+  };
+
+  const record = async (action:Action, decision?:'CLOSE'|'SKIP') => {
+    if (!data || busy || inFlight.current) return;
+    const count = Number(countedCash.replace(",","."));
+    if (action === "BREAK_START") {
+      if (!decision || !breakPreview || breakPreview.revision !== data.revision || readActivePosBranchId() !== breakPreview.requestedBranchId) {setBreakPreview(null);setError("Vuelve a consultar tu caja.");return;}
+      if (!countedCash.trim() || !Number.isFinite(count) || count<0 || count>9999999999.99 || Math.abs(count*100-Math.round(count*100))>0.0001) {setError("Indica el efectivo contado, con hasta dos decimales. Puede ser cero.");return;}
+      if (decision === "SKIP" && !acceptSkip) {setError("Confirma que continuarás sin corte bajo tu responsabilidad.");return;}
+    }
     const amount = Number(openingCash.replace(",","."));
     if(canAssignCashFund && action === "CLOCK_IN" && (!openingCash.trim() || !Number.isFinite(amount) || amount < 0 || amount > 9999999999.99 || Math.abs(amount*100-Math.round(amount*100))>0.0001)) {setError("Indica un fondo inicial válido, con hasta dos decimales. Puede ser cero.");return;}
     inFlight.current = true;
@@ -96,12 +136,14 @@ function PersonalAttendance({token}: {token:string}) {
     setError("");
     setNotice("");
     try {
-      setData(await api.record(action,data.revision,canAssignCashFund ? amount : undefined));
-      setNotice("Movimiento registrado.");
+      setData(await api.record(action,data.revision,canAssignCashFund ? amount : undefined,decision ? {decision,countedCash:count,acceptResponsibility:acceptSkip} : undefined,decision ? breakPreview!.branchId : undefined));
+      setBreakPreview(null);
+      setNotice(decision === "CLOSE" ? "Corte y descanso registrados." : decision === "SKIP" ? "Descanso registrado sin corte, bajo tu responsabilidad." : "Movimiento registrado.");
       setBusy(false);
     } catch (cause) {
       setError(showError(cause,"No se pudo confirmar. Revisa tus movimientos antes de intentarlo otra vez."));
       setData(null);
+      setBreakPreview(null);
       setRefresh(value => value + 1);
     } finally { inFlight.current = false; }
   };
@@ -117,10 +159,25 @@ function PersonalAttendance({token}: {token:string}) {
         <input aria-label="Fondo inicial de caja" inputMode="decimal" value={openingCash} onChange={event=>setOpeningCash(event.target.value)} disabled={busy}/>
         <small>Efectivo para abrir caja en la sucursal seleccionada. No cuenta como venta.</small>
       </label>}
-      {data.cashShift && <p>Fondo: {Number(data.cashShift.openingCash).toFixed(2)} {data.cashShift.currency}. {data.cashShift.closingId ? "Incluido en un corte." : data.cashShift.endedAt ? "Pendiente de corte por administrador o gerente." : "Fondo autorizado. Los descansos conservan el fondo."}</p>}
+      {data.cashShift && <p>Fondo: {Number(data.cashShift.openingCash).toFixed(2)} {data.cashShift.currency}. {data.cashShift.closingId ? "Incluido en un corte." : data.cashShift.endedAt ? "Pendiente de corte por administrador o gerente." : "Fondo autorizado. En cada descanso puedes registrar un corte."}</p>}
       {!canAssignCashFund && !data.cashShift && <p>El administrador o gerente asigna tu fondo de caja después de que registres tu entrada.</p>}
-      <div className="pos-attendance__actions">{data.nextActions.map(action =>
-        <button type="button" key={action} disabled={busy} onClick={() => void record(action)}>{buttons[action]}</button>)}</div>
+      {!breakPreview && <div className="pos-attendance__actions">{data.nextActions.map(action =>
+        <button type="button" key={action} disabled={busy} onClick={() => void (action === "BREAK_START" ? startBreak() : record(action))}>{buttons[action]}</button>)}</div>}
+      {breakPreview && <section className="pos-attendance__break-cash" aria-labelledby="break-cash-heading">
+        <h3 id="break-cash-heading">Caja antes del descanso</h3>
+        <p>Total pendiente de corte (incluye todos los métodos de pago): <strong>{breakPreview.totals.map(item=>`${Number(item.total).toFixed(2)} ${item.MoneyTipe}`).join(" · ") || `0.00 ${breakPreview.currency}`}</strong></p>
+        <label>Efectivo contado ({breakPreview.currency})
+          <input aria-label="Efectivo contado antes del descanso" inputMode="decimal" placeholder="0.00" value={countedCash} onChange={event=>setCountedCash(event.target.value)} disabled={busy}/>
+          <small>Cuenta el efectivo físico que dejas en caja. Se guardará junto con este descanso.</small>
+        </label>
+        <button type="button" disabled={busy} onClick={()=>void record("BREAK_START","CLOSE")}>Hacer corte e iniciar descanso</button>
+        <p>Si omites el corte, los importes seguirán pendientes y se incluirán en el próximo corte. Contar el efectivo no registra un retiro ni un nuevo fondo.</p>
+        <label className="pos-attendance__responsibility"><input type="checkbox" checked={acceptSkip} onChange={event=>setAcceptSkip(event.target.checked)} disabled={busy}/>Acepto continuar sin corte bajo mi responsabilidad.</label>
+        <div className="pos-attendance__actions">
+          <button type="button" disabled={busy||!acceptSkip} onClick={()=>void record("BREAK_START","SKIP")}>Iniciar descanso sin corte</button>
+          <button type="button" disabled={busy} onClick={()=>setBreakPreview(null)}>Cancelar</button>
+        </div>
+      </section>}
       <h3>Últimos movimientos</h3>
       <History events={data.events} />
     </> : !busy && <button type="button" onClick={() => { setError(""); setRefresh(value => value + 1); }}>Volver a consultar</button>}

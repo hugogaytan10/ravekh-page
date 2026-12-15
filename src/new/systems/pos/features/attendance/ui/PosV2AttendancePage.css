@@ -9,3 +9,11 @@
 .pos-attendance__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .pos-attendance__history { list-style: none; padding: 0; display: grid; gap: 8px; }
 .pos-attendance__history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--pos-v2-border, #c9c2d0); }
+
+.pos-attendance__break-cash { margin-top: 16px; padding: 16px; border: 1px solid var(--pos-v2-border, #c9c2d0); border-radius: 12px; min-width: 0; }
+.pos-attendance__break-cash h3 { margin-top: 0; }
+.pos-attendance__panel .pos-attendance__responsibility { display: flex; align-items: center; max-width: none; }
+.pos-attendance__responsibility input { flex: 0 0 auto; width: 20px; }
+.pos-attendance__cash-history { display: grid; gap: 4px; width: 100%; font-size: .9em; }
+.pos-attendance__break-cash input:not([type=checkbox]) { width: 100%; min-width: 0; box-sizing: border-box; }
+.pos-attendance__break-cash button { white-space: normal; max-width: 100%; }
