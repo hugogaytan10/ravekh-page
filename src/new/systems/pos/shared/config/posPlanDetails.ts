@@ -8,7 +8,7 @@ export const PLAN_DETAILS = {
     benefits: [
       'Catálogo en línea y punto de venta',
       '50 productos · 1 imagen por producto',
-      '100 ventas POS al mes',
+      '100 ventas POS en total',
       '50 visitas al catálogo al mes',
       '1 empleado · 1 matriz',
       'Reportes del día',
@@ -17,7 +17,7 @@ export const PLAN_DETAILS = {
       'Carga con IA y Excel no incluidas',
       'Marca RAVEKH destacada',
     ],
-    banner: ['50 productos · 1 imagen por producto', '100 ventas POS y 50 visitas al mes', '1 empleado · 1 matriz', 'Catálogo, POS y reportes del día'],
+    banner: ['50 productos · 1 imagen por producto', '100 ventas POS en total · 50 visitas al mes', '1 empleado · 1 matriz', 'Catálogo, POS y reportes del día'],
   },
   ESSENTIAL: {
     benefits: [

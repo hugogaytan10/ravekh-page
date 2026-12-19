@@ -122,7 +122,7 @@ export const CatalogOrderInfoPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const submitInFlightRef = useRef(false);
   const [cardEnabled, setCardEnabled] = useState(
-    () => branchContext.isMain && Boolean(cachedCheckoutOptions?.businessConfig?.stripeAccountId && cachedCheckoutOptions.businessConfig.chargesEnabled),
+    () => branchContext.isMain && Boolean(cachedCheckoutOptions?.businessConfig?.stripeAccountId && cachedCheckoutOptions.businessConfig.cardPaymentsAvailable),
   );
   const [shippingOptions, setShippingOptions] = useState<ShippingOptions>(
     () => toShippingOptions(cachedCheckoutOptions?.shippingResponse),
@@ -183,7 +183,7 @@ export const CatalogOrderInfoPage = () => {
           await loadCatalogCheckoutOptions(api, businessId);
         if (cancelled) return;
 
-        const cardAvailable = branchContext.isMain && Boolean(businessConfig?.stripeAccountId && businessConfig?.chargesEnabled);
+        const cardAvailable = branchContext.isMain && Boolean(businessConfig?.stripeAccountId && businessConfig.cardPaymentsAvailable);
         setCardEnabled(cardAvailable);
         if (!cardAvailable) setPaymentMethod("efectivo");
 
@@ -381,7 +381,7 @@ export const CatalogOrderInfoPage = () => {
         }
         const businessConfig = await api.getBusinessCheckoutConfig(String(businessId));
 
-        if (!businessConfig?.stripeAccountId || !businessConfig.chargesEnabled) {
+        if (!businessConfig?.stripeAccountId || !businessConfig.cardPaymentsAvailable) {
           throw new Error("El negocio no tiene pago con tarjeta disponible.");
         }
 

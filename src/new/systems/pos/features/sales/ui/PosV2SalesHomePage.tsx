@@ -103,6 +103,7 @@ type PaymentMethod =
 type MobileStep = "catalog" | "cart" | "checkout";
 type SaleLimitDetails = {
   limit?: number;
+  totalOrders?: number;
   totalOrdersThisMonth?: number;
 };
 
@@ -119,7 +120,7 @@ type SaleMutationResponse = {
 
 type PlanUpgradePromptState = {
   limit: number;
-  totalOrdersThisMonth: number | null;
+  totalOrders: number | null;
   message: string;
 };
 
@@ -525,23 +526,23 @@ export const PosV2SalesHomePage = () => {
 
   const openPlanUpgradePrompt = (responseData: SaleMutationResponse | null) => {
     const rawLimit = Number(responseData?.details?.limit);
-    const rawTotalOrders = Number(responseData?.details?.totalOrdersThisMonth);
+    const rawTotalOrders = Number(responseData?.details?.totalOrders ?? responseData?.details?.totalOrdersThisMonth);
     const limit =
       Number.isFinite(rawLimit) && rawLimit > 0
         ? rawLimit
         : FREE_PLAN_SALES_LIMIT;
-    const totalOrdersThisMonth =
+    const totalOrders =
       Number.isFinite(rawTotalOrders) && rawTotalOrders >= 0
         ? rawTotalOrders
         : null;
     const message =
       responseData?.message?.trim() ||
-      `Tu plan gratuito permite hasta ${limit} ventas al mes. Actualiza tu plan para seguir registrando ventas.`;
+      `Tu plan gratuito permite hasta ${limit} ventas en total. Actualiza tu plan para seguir registrando ventas.`;
 
     setValidationError(null);
     setPlanUpgradePrompt({
       limit,
-      totalOrdersThisMonth,
+      totalOrders,
       message,
     });
     setMobileStep("checkout");
@@ -552,7 +553,7 @@ export const PosV2SalesHomePage = () => {
     setSalesPlanUnlockModal({
       title: "Activa START",
       message:
-        "Completa el pago para activar tu plan y seguir registrando ventas este mes.",
+        "Completa el pago para activar tu plan y seguir registrando ventas.",
       buttonText: "Continuar al pago",
       unlockFeature: "Pos",
     });
@@ -3368,7 +3369,7 @@ export const PosV2SalesHomePage = () => {
               <article>
                 <span>Ventas usadas</span>
                 <strong>
-                  {planUpgradePrompt.totalOrdersThisMonth ??
+                  {planUpgradePrompt.totalOrders ??
                     planUpgradePrompt.limit}
                   /{planUpgradePrompt.limit}
                 </strong>

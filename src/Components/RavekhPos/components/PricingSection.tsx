@@ -120,7 +120,7 @@ const PricingSection: React.FC = () => {
               <span className="text-blue-600 mr-2">✔️</span>Punto de Venta
             </li>
             <li className="flex items-center">
-              <span className="text-blue-600 mr-2">✔️</span>50 ventas al mes
+              <span className="text-blue-600 mr-2">✔️</span>100 ventas en total
             </li>
             <li className="flex items-center">
               <span className="text-blue-600 mr-2">✔️</span>Clientes
