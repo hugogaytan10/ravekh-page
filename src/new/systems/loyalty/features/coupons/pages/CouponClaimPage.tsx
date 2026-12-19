@@ -102,12 +102,12 @@ const CouponClaimPage: React.FC = () => {
         replace: true,
         state: {
           title: "¡Felicidades!",
-          message: "Has canjeado tu cupón exitosamente.",
-          primaryLabel: "Ver mis coupons",
-          primaryTo: "/coupons/home",
-          primaryState: { view: "myCoupons" as const },
-          secondaryLabel: "Ir al inicio",
-          secondaryTo: "/coupons/home",
+          message: "Reclamaste tu cupón. Muéstralo en el negocio para canjearlo.",
+          primaryLabel: "Mostrar QR",
+          primaryTo: "/coupons/qr",
+          primaryState: { coupon },
+          secondaryLabel: "Ver mis cupones",
+          secondaryTo: "/coupons/my-coupons",
         },
       });
     } catch (error) {
