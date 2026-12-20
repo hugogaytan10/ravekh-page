@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {Navigate} from "react-router-dom";
 import {usePosCrmVisibility} from "../../../shared/hooks/usePosCrmVisibility";
@@ -85,30 +86,37 @@ function CrmWorkspace() {
   const [success,setSuccess] = useState("");
   const [sendMode,setSendMode] = useState<"internal"|"whatsapp">("internal");
   const [filter, setFilter] = useState("");
+  const refreshRequest = useRef(0);
   const refresh = useCallback(async (tab: View) => {
     if (!token) { setError("Inicia sesión para abrir el CRM."); return; }
+    const request = ++refreshRequest.current;
+    const current = () => request === refreshRequest.current;
     setLoading(true); setError("");
     try {
-      if (tab === "inbox") setConversations(await api.conversations());
-      if (tab === "contacts") setContacts(await api.contacts());
-      if (tab === "opportunities") setOpportunities(await api.opportunities());
-      if (tab === "activities") setActivities(await api.activities());
-      if (tab === "channels") setChannels(await api.channels());
-      if (tab === "agent") setAgents(await api.agents());
-      if (tab === "billing") setBilling(await api.billingStatus());
-    } catch (cause) { setError(errorText(cause)); }
-    finally { setLoading(false); }
+      if (tab === "inbox") {const data = await api.conversations(); if (current()) setConversations(data);}
+      if (tab === "contacts") {const data = await api.contacts(); if (current()) setContacts(data);}
+      if (tab === "opportunities") {const data = await api.opportunities(); if (current()) setOpportunities(data);}
+      if (tab === "activities") {const data = await api.activities(); if (current()) setActivities(data);}
+      if (tab === "channels") {const data = await api.channels(); if (current()) setChannels(data);}
+      if (tab === "agent") {const data = await api.agents(); if (current()) setAgents(data);}
+      if (tab === "billing") {const data = await api.billingStatus(); if (current()) setBilling(data);}
+    } catch (cause) { if (current()) setError(errorText(cause)); }
+    finally { if (current()) setLoading(false); }
   }, [api, token]);
   useEffect(() => {
     let active = true;
     const fetchAccess = () => { void api.entitlements().then(result => {
-      if (active) setAccess(result);
+      if (active) setAccess(previous => previous && JSON.stringify(previous.capabilities) === JSON.stringify(result.capabilities) ? previous : result);
     }).catch(cause => { if (active) setError(errorText(cause)); }); };
     fetchAccess();
     window.addEventListener("focus", fetchAccess);
     return () => { active = false; window.removeEventListener("focus", fetchAccess); };
   }, [api]);
-  useEffect(() => { if (access) void refresh(view); }, [refresh, view, access]);
+  const accessReady = access !== null;
+  useEffect(() => {
+    if (accessReady) void refresh(view);
+    return () => {refreshRequest.current += 1;};
+  }, [refresh, view, accessReady]);
   useEffect(() => {
     if (view !== "channels") return;
     const refreshChannels = () => { void refresh("channels"); };
@@ -344,7 +352,7 @@ function CrmWorkspace() {
       </nav>
       {success && <p className="rvk-crm__success" role="status">{success}</p>}
       {error && <p className="rvk-crm__error" role="alert">{error}</p>}
-      {loading && <p role="status"><LoadingSkeleton variant={view === "inbox" ? "messages" : view === "billing" ? "cards" : "list"} label={view === "inbox" ? "Cargando conversaciones" : "Cargando información"} /></p>}
+      {loading && <p role="status"><LoadingSkeleton variant="inline" label={view === "inbox" ? "Cargando conversaciones" : "Cargando información"} /></p>}
       {access && view === "billing" && billing && <section className="rvk-crm__panel">
         <h3>{billing.includedBasic ? "Complementos de IA" : "Planes CRM"}</h3>
         {billing.includedBasic && <p>Tu plan PRO incluye todo el CRM sin IA: clientes, oportunidades, etapas, seguimientos, solicitudes, conversaciones, WhatsApp y prospectos de Meta. La IA se contrata por separado.</p>}
@@ -362,12 +370,24 @@ function CrmWorkspace() {
       </section>}
       {view === "inbox" && <div className="rvk-crm__chat">
         <aside className="rvk-crm__list"><input autoCorrect="on" spellCheck={true} aria-label="Buscar conversación" placeholder="Buscar conversación" value={filter} onChange={e => setFilter(e.target.value)} />
-          {filtered.map(c => <button type="button" key={c.Id} disabled={busy} onClick={() => void open(c)} className={selected?.Id === c.Id ? "active" : ""}><strong>{c.Contact_Name || c.Subject || `Conversación #${c.Id}`}</strong><span>{c.Last_Message_Body || "Sin mensajes"}</span><small>{c.Channel || "Interno"} · {c.Status}{Number(c.Unread_Count)>0 ? ` · ${c.Unread_Count} nuevos` : ""}</small></button>)}
+          {loading && !filtered.length && <SkeletonRows count={3} label="Cargando conversaciones">
+              <button type="button" disabled>
+                <strong>
+                  <SkeletonText />
+                </strong>
+                <span>
+                  <SkeletonText />
+                </span>
+                <small>
+                  <SkeletonText />
+                </small>
+              </button>
+            </SkeletonRows>}{filtered.map(c => <button type="button" key={c.Id} disabled={busy} onClick={() => void open(c)} className={selected?.Id === c.Id ? "active" : ""}><strong>{c.Contact_Name || c.Subject || `Conversación #${c.Id}`}</strong><span>{c.Last_Message_Body || "Sin mensajes"}</span><small>{c.Channel || "Interno"} · {c.Status}{Number(c.Unread_Count)>0 ? ` · ${c.Unread_Count} nuevos` : ""}</small></button>)}
           {!loading && !filtered.length && <p>Aún no hay conversaciones.</p>}
         </aside>
         <section className="rvk-crm__thread">{selected ? <>
           <header><strong>{selected.Contact_Name || selected.Subject || `Conversación #${selected.Id}`}</strong>{(selected.Control_Mode === "AI" || can("CRM_AI_READ")) && <button type="button" disabled={busy} onClick={() => void changeControl()}>{selected.Control_Mode === "AI" ? "Tomar control" : "Devolver a IA"}</button>}<select aria-label="Estado de conversación" value={selected.Status} onChange={e => void updateStatus(e.target.value)} disabled={busy || conversationLoading}>{["OPEN","PENDING","RESOLVED","ARCHIVED"].map(v=><option key={v} value={v}>{v}</option>)}</select></header>
-          <div ref={messageListRef} onScroll={event=>{const list=event.currentTarget;followLatestRef.current=list.scrollHeight-list.scrollTop-list.clientHeight<80;if(followLatestRef.current&&selectedId)markRead(selectedId,messages);}} className="rvk-crm__messages" aria-label="Historial de mensajes" tabIndex={0} aria-live="polite">{conversationLoading && <p role="status"><LoadingSkeleton variant="messages" label="Cargando conversación…" /></p>}{messages.map(m => <article key={m.Local_Key ?? m.Id} className={m.Direction === "INBOUND" ? "incoming" : "outgoing"}><p>{m.Body}</p><small>{m.Delivery_Status === "REVIEW" ? "Sin confirmar" : m.Delivery_Status === "SENDING" ? "Pendiente" : m.Direction === "INTERNAL" ? "Nota interna" : m.Direction === "OUTBOUND" ? ({PENDING:"Pendiente",QUEUED:"Pendiente",SENT:"Enviado",DELIVERED:"Entregado",READ:"Leído",FAILED:"No enviado"}[m.Delivery_Status || ""] || "Pendiente") : "Recibido"} · {new Date(m.Created_At).toLocaleString("es-MX")}</small></article>)}{!conversationLoading && messages.length===0 && <p>No hay mensajes todavía.</p>}</div>
+          <div ref={messageListRef} onScroll={event=>{const list=event.currentTarget;followLatestRef.current=list.scrollHeight-list.scrollTop-list.clientHeight<80;if(followLatestRef.current&&selectedId)markRead(selectedId,messages);}} className="rvk-crm__messages" aria-label="Historial de mensajes" tabIndex={0} aria-live="polite">{conversationLoading && <SkeletonRows count={3} label="Cargando conversación…"><article className="outgoing"><p><SkeletonText /></p><small><SkeletonText /></small></article></SkeletonRows>}{messages.map(m => <article key={m.Local_Key ?? m.Id} className={m.Direction === "INBOUND" ? "incoming" : "outgoing"}><p>{m.Body}</p><small>{m.Delivery_Status === "REVIEW" ? "Sin confirmar" : m.Delivery_Status === "SENDING" ? "Pendiente" : m.Direction === "INTERNAL" ? "Nota interna" : m.Direction === "OUTBOUND" ? ({PENDING:"Pendiente",QUEUED:"Pendiente",SENT:"Enviado",DELIVERED:"Entregado",READ:"Leído",FAILED:"No enviado"}[m.Delivery_Status || ""] || "Pendiente") : "Recibido"} · {new Date(m.Created_At).toLocaleString("es-MX")}</small></article>)}{!conversationLoading && messages.length===0 && <p>No hay mensajes todavía.</p>}</div>
           <section className="rvk-crm__chat-tools">
             <label>Tipo de mensaje <select value={sendMode} onChange={e=>setSendMode(e.target.value as "internal"|"whatsapp")}><option value="internal">Nota interna</option><option value="whatsapp" disabled={selected.Channel !== "WHATSAPP"}>WhatsApp al cliente</option></select></label>
             {can("CRM_AI_READ") && <button type="button" disabled={busy} onClick={()=>void perform(async()=>{const enabled=(await api.agents()).find(a=>Boolean(Number(a.Enabled)));if(!enabled)throw Error("Primero activa un agente de IA.");const result=await api.previewAi(selected.Id,enabled.Id);setAiPreview(result.Body);},"Borrador generado: no se envió al cliente.")}>Generar borrador IA</button>}
@@ -377,7 +397,7 @@ function CrmWorkspace() {
           <small className="rvk-crm__hint">Los envíos por WhatsApp requieren un canal activo y la ventana o plantilla permitida por Meta.</small>
         </> : <div className="rvk-crm__empty">Selecciona una conversación para ver su historial.</div>}</section>
       </div>}
-      {view === "contacts" && <section className="rvk-crm__panel"><h3>Contactos</h3><form onSubmit={createContact} className="rvk-crm__form"><input autoCorrect="on" spellCheck={true} aria-label="Nombre" placeholder="Nombre del contacto" value={name} onChange={e=>setName(e.target.value)} required maxLength={160}/><input aria-label="Teléfono" placeholder="Teléfono (opcional)" value={phone} onChange={e=>setPhone(e.target.value)} maxLength={45}/><button disabled={busy} type="submit">Agregar contacto</button></form><div className="rvk-crm__rows">{contacts.map(c=><div key={c.Id}><span><strong>{c.Name}</strong><small>{c.PhoneNumber || c.Email || "Sin teléfono"}</small></span><button disabled={busy} onClick={()=>void createConversation(c.Id)}>Abrir conversación</button></div>)}</div></section>}
+      {view === "contacts" && <section className="rvk-crm__panel"><h3>Contactos</h3><form onSubmit={createContact} className="rvk-crm__form"><input autoCorrect="on" spellCheck={true} aria-label="Nombre" placeholder="Nombre del contacto" value={name} onChange={e=>setName(e.target.value)} required maxLength={160}/><input aria-label="Teléfono" placeholder="Teléfono (opcional)" value={phone} onChange={e=>setPhone(e.target.value)} maxLength={45}/><button disabled={busy} type="submit">Agregar contacto</button></form><div className="rvk-crm__rows">{loading && !contacts.length && <SkeletonRows count={3}><div><span><strong><SkeletonText /></strong><small><SkeletonText /></small></span><button type="button" disabled><SkeletonText /></button></div></SkeletonRows>}{contacts.map(c=><div key={c.Id}><span><strong>{c.Name}</strong><small>{c.PhoneNumber || c.Email || "Sin teléfono"}</small></span><button disabled={busy} onClick={()=>void createConversation(c.Id)}>Abrir conversación</button></div>)}</div></section>}
       {view === "opportunities" && <section className="rvk-crm__panel"><h3>Oportunidades</h3><div className="rvk-crm__rows">{opportunities.map(o=><div key={o.Id}><span><strong>{o.Title}</strong><small>{({OPEN:"Abierta",WON:"Ganada",LOST:"Perdida"} as const)[o.Status]||o.Status}</small></span><span>{o.Amount==null?"Sin importe":Number(o.Amount).toLocaleString("es-MX",{style:"currency",currency:o.Currency||"MXN"})}</span><button type="button" onClick={()=>setOpportunityId(o.Id)}>Administrar</button></div>)}{!loading && !opportunities.length && <p>No hay oportunidades registradas.</p>}</div>{opportunityId!==null&&<CrmOpportunityEditor key={opportunityId} id={opportunityId} api={api} onChanged={()=>void refresh("opportunities")} onClose={()=>setOpportunityId(null)}/>}</section>}
       {view === "channels" && <section className="rvk-crm__panel rvk-crm__settings">
         <h3>Conectar WhatsApp con Meta</h3><p>Conecta tu cuenta de WhatsApp Business a RAVEKH. La conexión se registra primero como pendiente y solo se activa tras la verificación real del webhook de Meta.</p>

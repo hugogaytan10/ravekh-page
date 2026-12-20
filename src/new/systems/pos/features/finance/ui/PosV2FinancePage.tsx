@@ -1,3 +1,4 @@
+import {SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {mexicoReportDate, useDayOnlyReports} from "../../../shared/hooks/useDayOnlyReports";
 import { posMoneyFormatter as moneyFormatter } from "../../../shared/config/posCurrency";
@@ -609,8 +610,8 @@ export const PosV2FinancePage = () => {
 
         <section className="pos-v2-finance__stats">
           {loading ? (
-            Array.from({ length: 4 }).map((_, index) => (
-              <article key={`finance-stat-skeleton-${index}`} className="is-skeleton" aria-hidden="true"><span /><strong /></article>
+            Array.from({ length: dayOnly ? 2 : 6 }).map((_, index) => (
+              <article key={`finance-stat-skeleton-${index}`} data-skeleton="true" aria-busy="true" aria-label="Cargando resumen"><span><SkeletonText /></span><strong><SkeletonText /></strong></article>
             ))
           ) : (
             <>
@@ -687,7 +688,7 @@ export const PosV2FinancePage = () => {
 
             <ul>
               {loading ? (
-                Array.from({ length: 4 }).map((_, index) => <li key={`finance-line-skeleton-${index}`} className="is-skeleton" aria-hidden="true"><span /><strong /></li>)
+                Array.from({ length: 4 }).map((_, index) => <li key={index} data-skeleton="true"><div><strong><SkeletonText /></strong><small className="pos-v2-finance__movement-detail"><SkeletonText /></small><span><SkeletonText /></span></div><strong className="is-expense"><SkeletonText /></strong></li>)
               ) : null}
               {!loading && financeTimeline.length === 0 ? <li className="is-empty">Sin movimientos para los filtros seleccionados.</li> : null}
               {!loading && financeTimeline.map((entry) => (

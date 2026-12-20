@@ -1,5 +1,7 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {mexicoReportDate, useDayOnlyReports} from "../../../shared/hooks/useDayOnlyReports";
+import {OrderCancellationDialog,OrderCancellationHistory} from "./OrderCancellationDialog";
 import { loadReportTicket, renderReportTicket } from "./reportTicket";
 import { readTicketCustomization } from "../../../shared/config/posTicket";
 import { readPosPrinters, getDefaultPosPrinter } from "../../../shared/config/posPrinters";
@@ -198,6 +200,8 @@ export const PosV2ReportingPage = () => {
   const [series, setSeries] = useState<IncomePoint[]>([]);
   const [sales, setSales] = useState<ReportSale[]>([]);
   const [selectedPoint, setSelectedPoint] = useState<TrendPoint | null>(null);
+  const [cancellationRevision,setCancellationRevision]=useState(0);
+  const [cancelOrderId,setCancelOrderId] = useState<number|null>(null);
   const [loading, setLoading] = useState(false);
   const [salesLoading, setSalesLoading] = useState(false);
   const [topChartsLoading, setTopChartsLoading] = useState(false);
@@ -985,18 +989,10 @@ export const PosV2ReportingPage = () => {
         {toast ? <p className={`pos-v2-reporting__toast is-${toast.type}`}>{toast.message}</p> : null}
 
         <section className="pos-v2-reporting__metrics" aria-label="Resumen del periodo" aria-busy={loading}>
-          {[{label:"Ingresos",value:moneyFormatter.format(summary.income)},{label:"Ganancia",value:moneyFormatter.format(summary.earnings)},{label:"Ticket promedio",value:moneyFormatter.format(summary.averageSale)},{label:"Ventas",value:String(summary.totalSales)},{label:"Balance",value:moneyFormatter.format(summary.balance)}].map(metric=><article key={metric.label}><span>{metric.label}</span><strong>{loading?"…":metric.value}</strong></article>)}
+          {[{label:"Ingresos",value:moneyFormatter.format(summary.income)},{label:"Ganancia",value:moneyFormatter.format(summary.earnings)},{label:"Ticket promedio",value:moneyFormatter.format(summary.averageSale)},{label:"Ventas",value:String(summary.totalSales)},{label:"Balance",value:moneyFormatter.format(summary.balance)}].map(metric=><article key={metric.label}><span>{metric.label}</span><strong>{loading?<SkeletonText />:metric.value}</strong></article>)}
         </section>
         <section className="pos-v2-reporting__content">
-          {loading ? (
-            Array.from({ length: 4 }).map((_, index) => (
-              <article key={`reporting-skeleton-${index}`} className="pos-v2-reporting__card is-loading" aria-hidden="true">
-                <div className="pos-v2-reporting__card-skeleton-title" />
-                <div className="pos-v2-reporting__card-skeleton-line" />
-                <div className="pos-v2-reporting__card-skeleton-line short" />
-              </article>
-            ))
-          ) : null}
+
 
 
           <article className="pos-v2-reporting__card">
@@ -1004,7 +1000,7 @@ export const PosV2ReportingPage = () => {
               <h3>Top productos</h3>
               <HiMiniCube aria-hidden="true" />
             </header>
-            {topChartsLoading ? <div className="pos-v2-reporting__chart-skeleton" aria-hidden="true" /> : null}
+            {topChartsLoading ? <div className="pos-v2-reporting__mini-line rvk-layout-skeleton__chart" aria-hidden="true" /> : null}
             {!topChartsLoading && displayTopProducts.length === 0 ? <p className="is-empty">Sin datos de productos para este rango.</p> : null}
             {!topChartsLoading && displayTopProducts.length > 0 ? (
               <>
@@ -1019,7 +1015,7 @@ export const PosV2ReportingPage = () => {
               <h3>Ventas por empleado</h3>
               <HiMiniUser aria-hidden="true" />
             </header>
-            {topChartsLoading ? <div className="pos-v2-reporting__chart-skeleton" aria-hidden="true" /> : null}
+            {topChartsLoading ? <div className="pos-v2-reporting__mini-line rvk-layout-skeleton__chart" aria-hidden="true" /> : null}
             {!topChartsLoading && topEmployees.length === 0 ? <p className="is-empty">Sin datos de empleados para este rango.</p> : null}
             {!topChartsLoading && topEmployees.length > 0 ? <div className="pos-v2-reporting__mini-line"><Doughnut data={topEmployeesChartData} options={doughnutOptions} /></div> : null}
           </article>
@@ -1029,7 +1025,7 @@ export const PosV2ReportingPage = () => {
               <h3>Ventas por cliente</h3>
               <HiMiniUserGroup aria-hidden="true" />
             </header>
-            {topChartsLoading ? <div className="pos-v2-reporting__chart-skeleton" aria-hidden="true" /> : null}
+            {topChartsLoading ? <div className="pos-v2-reporting__mini-line rvk-layout-skeleton__chart" aria-hidden="true" /> : null}
             {!topChartsLoading && topCustomers.length === 0 ? <p className="is-empty">Sin datos de clientes para este rango.</p> : null}
             {!topChartsLoading && topCustomers.length > 0 ? <div className="pos-v2-reporting__mini-line"><Bar data={topCustomersChartData} options={quantityBarOptions} /></div> : null}
           </article>
@@ -1039,7 +1035,7 @@ export const PosV2ReportingPage = () => {
               <h3>Estado de pedidos</h3>
               <HiMiniCube aria-hidden="true" />
             </header>
-            {salesLoading ? <div className="pos-v2-reporting__chart-skeleton" aria-hidden="true" /> : null}
+            {salesLoading ? <div className="pos-v2-reporting__doughnut rvk-layout-skeleton__chart" aria-hidden="true" /> : null}
             {!salesLoading && filteredSales.length === 0 ? <p className="is-empty">Sin pedidos para mostrar estatus.</p> : null}
             {!salesLoading && filteredSales.length > 0 ? <div className="pos-v2-reporting__doughnut"><Doughnut data={salesStatusChartData} options={doughnutOptions} /></div> : null}
           </article>
@@ -1093,9 +1089,114 @@ export const PosV2ReportingPage = () => {
               {salesTicketsTotalItems} tickets · Página {salesTicketsPage} de {Math.max(1, salesTicketsTotalPages)}
             </p>
             {salesTicketsLoading ? (
-              <div className="pos-v2-reporting__table-skeleton" aria-hidden="true">
-                {Array.from({ length: 4 }).map((_, index) => <span key={`sales-ticket-skeleton-${index}`} />)}
-              </div>
+              <SkeletonRows label="Cargando ventas">
+                  <div className="pos-v2-reporting__table-wrap">
+                    <table className="pos-v2-reporting__table">
+                      <thead>
+                        <tr>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <button type="button" disabled tabIndex={-1}>
+                              <SkeletonText />
+                            </button>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <button type="button" disabled tabIndex={-1}>
+                              <SkeletonText />
+                            </button>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <button type="button" disabled tabIndex={-1}>
+                              <SkeletonText />
+                            </button>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </SkeletonRows>
             ) : null}
             {!salesTicketsLoading && salesTickets.length === 0 ? <p className="is-empty">No hay ventas en el rango seleccionado.</p> : null}
             {!salesTicketsLoading && salesTickets.length > 0 ? (
@@ -1114,7 +1215,7 @@ export const PosV2ReportingPage = () => {
                           <td>{sale.employeeName ?? "Sin empleado"}</td>
                           <td>{sale.products.map((product) => `${product.quantity}x ${product.itemName}`).join(", ") || "Sin detalle"}</td>
                           <td>{moneyFormatter.format(sale.total)}</td>
-                          <td><button type="button" onClick={() => void reprintTicket(sale)}>Reimprimir</button></td>
+                          <td><button type="button" onClick={() => void reprintTicket(sale)}>Reimprimir</button>{sale.type.toUpperCase()==="ORDER"&&<button type="button" onClick={()=>setCancelOrderId(sale.id)}>Cancelar venta</button>}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1180,9 +1281,102 @@ export const PosV2ReportingPage = () => {
             </p>
             {!hasToken ? <p className="is-empty">Para ventas detalladas ingresa token POS v2.</p> : null}
             {hasToken && salesLoading ? (
-              <div className="pos-v2-reporting__table-skeleton" aria-hidden="true">
-                {Array.from({ length: 4 }).map((_, index) => <span key={`table-skeleton-${index}`} />)}
-              </div>
+              <SkeletonRows label="Cargando ventas">
+                  <div className="pos-v2-reporting__table-wrap">
+                    <table className="pos-v2-reporting__table">
+                      <thead>
+                        <tr>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                          <th>
+                            <SkeletonText />
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <span className="status">
+                              <SkeletonText />
+                            </span>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <span className="status">
+                              <SkeletonText />
+                            </span>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <SkeletonText />
+                          </td>
+                          <td>
+                            <span className="status">
+                              <SkeletonText />
+                            </span>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </SkeletonRows>
             ) : null}
             {hasToken && !salesLoading && filteredSales.length === 0 ? <p className="is-empty">Sin ventas para este rango/filtro.</p> : null}
             {hasToken && filteredSales.length > 0 ? (
@@ -1230,6 +1424,8 @@ export const PosV2ReportingPage = () => {
 
         </section>
 
+        <OrderCancellationHistory token={cleanToken} revision={cancellationRevision} onSelect={setCancelOrderId}/>
+        {cancelOrderId!==null&&<OrderCancellationDialog key={`${cleanToken}:${cancelOrderId}`} orderId={cancelOrderId} token={cleanToken} onClose={()=>setCancelOrderId(null)} onCancelled={()=>{setCancellationRevision(value=>value+1);void loadReporting();void loadSales();void loadTopCharts();void loadSalesTickets();}}/>}
         {selectedPoint ? (
           <section className="pos-v2-reporting__modal" role="dialog" aria-modal="true" aria-label="Detalle de punto de ingreso" onClick={() => setSelectedPoint(null)}>
             <article onClick={(event) => event.stopPropagation()}>

@@ -1,4 +1,5 @@
-import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+
 import {couponBranchLabel} from "../../../rewards-management/model/RewardCoupon";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -101,12 +102,12 @@ const CouponClaimPage: React.FC = () => {
         replace: true,
         state: {
           title: "¡Felicidades!",
-          message: "Has canjeado tu cupón exitosamente.",
-          primaryLabel: "Ver mis coupons",
-          primaryTo: "/coupons/home",
-          primaryState: { view: "myCoupons" as const },
-          secondaryLabel: "Ir al inicio",
-          secondaryTo: "/coupons/home",
+          message: "Reclamaste tu cupón. Muéstralo en el negocio para canjearlo.",
+          primaryLabel: "Mostrar QR",
+          primaryTo: "/coupons/qr",
+          primaryState: { coupon },
+          secondaryLabel: "Ver mis cupones",
+          secondaryTo: "/coupons/my-coupons",
         },
       });
     } catch (error) {
@@ -169,7 +170,32 @@ const CouponClaimPage: React.FC = () => {
             className="rounded-2xl px-5 py-5 shadow-[0_14px_28px_rgba(0,0,0,0.22)] border"
             style={{ backgroundColor: theme.surface, color: theme.textPrimary, borderColor: theme.border }}
           >
-            {isLoading ? <p className="text-sm font-semibold"><LoadingSkeleton variant="cards" label="Cargando cupón..." /></p> : null}
+            {isLoading ? <SkeletonRows label="Cargando cupón...">
+                <div className="flex items-center gap-4">
+                  <div className="h-16 w-16 rounded-xl border-2 flex items-center justify-center">
+                    <span className="rvk-layout-skeleton__icon" aria-hidden="true" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-base font-extrabold">
+                      <SkeletonText />
+                    </p>
+                    <p className="text-sm leading-snug">
+                      <SkeletonText />
+                    </p>
+                    <p className="text-xs">
+                      <SkeletonText />
+                    </p>
+                    <button
+                      className="mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold shadow-[0_6px_14px_rgba(0,0,0,0.18)]"
+                      type="button"
+                      disabled
+                      tabIndex={-1}
+                    >
+                      <SkeletonText />
+                    </button>
+                  </div>
+                </div>
+              </SkeletonRows> : null}
 
             {errorMessage ? <p className="text-sm font-semibold text-red-500">{errorMessage}</p> : null}
 

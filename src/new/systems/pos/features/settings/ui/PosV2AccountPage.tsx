@@ -41,7 +41,7 @@ export const PosV2AccountPage = () => {
   };
   return <PosV2Shell title="Información básica" subtitle="Revisa y edita tu información"><section className="pos-settings">
     <form className="pos-settings__card" onSubmit={save}>
-      {loading ? <p role="status"><LoadingSkeleton variant="form" label="Cargando cuenta…" /></p> : null}
+      {loading ? <p role="status"><LoadingSkeleton variant="inline" label="Cargando cuenta…" /></p> : null}
       <fieldset disabled={loading || saving || !loaded}>
         <label className="pos-settings__field">Nombre de usuario<input autoCorrect="on" spellCheck={true} autoComplete="name" value={name} onChange={e => setName(e.target.value)} required maxLength={100} /></label>
         <label className="pos-settings__field">Nueva contraseña<input autoComplete="new-password" type={visible ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} /></label>

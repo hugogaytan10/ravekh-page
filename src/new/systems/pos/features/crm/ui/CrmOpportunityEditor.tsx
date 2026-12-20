@@ -1,4 +1,5 @@
-import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+
 import {useEffect,useRef,useState} from "react";
 import type {CrmWebApi,CrmOpportunity} from "../api/CrmWebApi";
 const labels={OPEN:"Abierta",WON:"Ganada",LOST:"Perdida"};
@@ -37,7 +38,29 @@ export function CrmOpportunityEditor({id,api,onChanged,onClose}:{id:number;api:C
   };
   return <section className="rvk-crm__opportunity-editor" aria-label="Administrar oportunidad">
     <div className="rvk-crm__section-header"><h4>{record?.Title||"Oportunidad"}</h4><button type="button" disabled={saving} onClick={onClose}>Cerrar detalle</button></div>
-    {loading&&<p role="status"><LoadingSkeleton variant="form" label="Consultando oportunidad…" /></p>}
+    {loading&&<SkeletonRows count={1} label="Consultando oportunidad…">
+        <div>
+          <p>
+            <SkeletonText />
+          </p>
+          <p>
+            <SkeletonText />
+          </p>
+          <p>
+            <SkeletonText />
+          </p>
+          <p>
+            <SkeletonText />
+          </p>
+          <label>
+            <SkeletonText />
+            <select disabled />
+          </label>
+          <button disabled type="button">
+            <SkeletonText />
+          </button>
+        </div>
+      </SkeletonRows>}
     {error&&<div role="alert"><p>{error}</p><button type="button" disabled={saving} onClick={()=>setReload(value=>value+1)}>Volver a consultar</button></div>}
     {notice&&<p role="status">{notice}</p>}
     {record&&<>

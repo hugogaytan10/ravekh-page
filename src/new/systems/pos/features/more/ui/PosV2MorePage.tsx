@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {usePosCrmVisibility} from "../../../shared/hooks/usePosCrmVisibility";
 import { FiShoppingBag, FiMapPin, FiUsers, FiCreditCard, FiUserCheck, FiGift, FiCamera, FiPrinter, FiDollarSign, FiSettings, FiTrendingUp, FiHelpCircle, FiChevronRight } from "react-icons/fi";
@@ -74,7 +75,7 @@ type MonthlyBilling = {
   manualGrants?:{code:string;units:number|null;expiresAt:string|null}[];
   subscriptions: (AddonCharge & {code: string; units: number; choices: AddonOffer[];
     next: {code: string; units: number; amount: number; effectiveAt: number | null} | null})[];
-  billing: {plan: string; planAmount: number | null; planExpiresAt: string | null; recurringSubtotal: number; renewalEstimate?:number;
+  billing: {plan: string; planAmount: number | null; planExpiresAt: string | null; recurringSubtotal: number; renewalEstimate?:number; terminalDebt?:{currency:string;amountCents:number;unpricedAttempts:number}[];
     crm: AddonCharge | null; usage: {employees: number; additionalBranches: number}} | null;
 };
 
@@ -722,6 +723,7 @@ export const PosV2MorePage = () => {
               <p>Plan {addons.billing.plan} · {addons.billing.planAmount === null ? "Sin precio mensual de referencia" : `${addonPrice(addons.billing.planAmount)} MXN de referencia`}</p>
               {addons.billing.planExpiresAt && <p>Vigencia del plan base: {addons.billing.planExpiresAt.slice(0, 10)}</p>}
               <p>En uso: {addons.billing.usage.employees} empleados y {addons.billing.usage.additionalBranches} sucursales adicionales a la matriz.</p>
+              {addons.billing.terminalDebt?.map(debt=><p key={debt.currency}>Saldo pendiente de Tap to Pay: <strong>{addonPrice(debt.amountCents)} {debt.currency}</strong>. Se suma al renovar. {debt.unpricedAttempts>0 ? `${debt.unpricedAttempts} intento(s) sin costo confirmado; no se cobran.` : ""}</p>)}
               <p>Suscripciones automáticas anteriores: <strong>{addonPrice(addons.billing.recurringSubtotal)} MXN/mes</strong></p>
               {addons.billing.planAmount !== null && <p>
                 Referencia para renovar la selección anterior: <strong>{addonPrice(addons.billing.renewalEstimate ?? (addons.billing.planAmount + addons.billing.recurringSubtotal))} MXN/mes estimados</strong>
@@ -849,7 +851,49 @@ export const PosV2MorePage = () => {
             </div>
 
             {catalogBranchesLoading ? (
-              <div className="pos-v2-more__catalog-status"><LoadingSkeleton variant="list" label="Cargando sucursales…" /></div>
+              <div className="pos-v2-more__catalog-status"><SkeletonRows count={1} label="Cargando sucursales…">
+                  <div className="pos-v2-more__catalog-branches">
+                    <button className="pos-v2-more__catalog-branch" type="button" disabled tabIndex={-1}>
+                      <span className="pos-v2-more__catalog-branch-name">
+                        <small>
+                          <SkeletonText />
+                        </small>
+                      </span>
+                      <span className="pos-v2-more__catalog-branch-state">
+                        <SkeletonText />
+                      </span>
+                      <small className="pos-v2-more__catalog-branch-url">
+                        <SkeletonText />
+                      </small>
+                    </button>
+                    <button className="pos-v2-more__catalog-branch" type="button" disabled tabIndex={-1}>
+                      <span className="pos-v2-more__catalog-branch-name">
+                        <small>
+                          <SkeletonText />
+                        </small>
+                      </span>
+                      <span className="pos-v2-more__catalog-branch-state">
+                        <SkeletonText />
+                      </span>
+                      <small className="pos-v2-more__catalog-branch-url">
+                        <SkeletonText />
+                      </small>
+                    </button>
+                    <button className="pos-v2-more__catalog-branch" type="button" disabled tabIndex={-1}>
+                      <span className="pos-v2-more__catalog-branch-name">
+                        <small>
+                          <SkeletonText />
+                        </small>
+                      </span>
+                      <span className="pos-v2-more__catalog-branch-state">
+                        <SkeletonText />
+                      </span>
+                      <small className="pos-v2-more__catalog-branch-url">
+                        <SkeletonText />
+                      </small>
+                    </button>
+                  </div>
+                </SkeletonRows></div>
             ) : null}
 
             {catalogBranchesError ? (

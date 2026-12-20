@@ -9,7 +9,7 @@ export const Carga = () => {
         <meta name="theme-color" content="#1F023F" />
       </Helmet>
       <div style={{ backgroundColor: "#6D01D1" }}>
-        <LoadingSkeleton variant="cards" label="Preparando la aplicación" />
+        <LoadingSkeleton variant="inline" label="Preparando la aplicación" />
       </div>
     </HelmetProvider>
   );

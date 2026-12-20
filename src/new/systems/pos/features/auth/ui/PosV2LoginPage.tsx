@@ -84,6 +84,11 @@ export const PosV2LoginPage = () => {
   usePosTheme();
   const navigate = useNavigate();
   const location = useLocation();
+  const couponReturnTo = (location.state as { couponReturnTo?: unknown } | null)?.couponReturnTo;
+  const afterLogin = typeof couponReturnTo === "string" &&
+    couponReturnTo.startsWith("/coupons/web-claim?")
+    ? couponReturnTo
+    : POS_V2_PATHS.sales;
   const [mode, setMode] = useState<PanelMode>("signin");
   const [signUpStep, setSignUpStep] = useState<SignUpStep>("account");
 
@@ -126,7 +131,7 @@ export const PosV2LoginPage = () => {
       void ensurePosSession().then(async session => {
         if (!session || !active) return;
         await new FetchHttpClient(API_BASE_URL).request({method:'GET',path:'feature-flags',token:session.Token,skipBranchHeader:true});
-        if (active) navigate(POS_V2_PATHS.sales, {replace:true});
+        if (active) navigate(afterLogin, {replace:true});
       }).catch((cause: {status?: number}) => {
         if (!active) return;
         if (cause.status === 401 || cause.status === 403) clearPosSessionSnapshot();
@@ -142,7 +147,7 @@ export const PosV2LoginPage = () => {
     }
 
     clearPendingPosUpgradeContext();
-  }, [location.search, navigate]);
+  }, [afterLogin, location.search, navigate]);
 
   const goToSignIn = () => {
     setMode("signin");
@@ -152,7 +157,7 @@ export const PosV2LoginPage = () => {
   };
   const goToSales = () => {
     setPendingSecurityPrompt(null);
-    navigate(POS_V2_PATHS.sales, { replace: true });
+    navigate(afterLogin, { replace: true });
   };
 
   const goToSecurityQuestions = () => {
@@ -166,7 +171,7 @@ export const PosV2LoginPage = () => {
       return;
     }
 
-    navigate(POS_V2_PATHS.sales, { replace: true });
+    navigate(afterLogin, { replace: true });
   };
 
   const finishAuthenticatedFlow = async (

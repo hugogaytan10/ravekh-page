@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { FeatureUnlockModal } from "../../../shared/ui/FeatureUnlockModal";
 import { FetchHttpClient } from "../../../../../core/api/FetchHttpClient";
@@ -1646,7 +1647,98 @@ export const FacturaElectronicaPage = () => {
                   <button type="button" className="factura-electronica__secondary" onClick={addManualConceptLine}>Agregar concepto manual</button>
                 </div>
 
-                {loadingPosProducts ? <p className="factura-electronica__empty"><LoadingSkeleton variant="cards" label="Cargando productos de MainSales..." /></p> : null}
+                {loadingPosProducts ? <SkeletonRows count={1} label="Cargando productos de MainSales...">
+                    <div className="factura-electronica__product-grid">
+                      <article className="factura-electronica__product-card">
+                        <div className="factura-electronica__product-image" data-skeleton-image="true" />
+                        <div className="factura-electronica__product-content">
+                          <p>
+                            <SkeletonText />
+                          </p>
+                          <h4>
+                            <SkeletonText />
+                          </h4>
+                          <small>
+                            <SkeletonText />
+                          </small>
+                        </div>
+                        <div className="factura-electronica__product-side">
+                          <strong>
+                            <SkeletonText />
+                          </strong>
+                          <button type="button" disabled tabIndex={-1}>
+                            <SkeletonText />
+                          </button>
+                        </div>
+                      </article>
+                      <article className="factura-electronica__product-card">
+                        <div className="factura-electronica__product-image" data-skeleton-image="true" />
+                        <div className="factura-electronica__product-content">
+                          <p>
+                            <SkeletonText />
+                          </p>
+                          <h4>
+                            <SkeletonText />
+                          </h4>
+                          <small>
+                            <SkeletonText />
+                          </small>
+                        </div>
+                        <div className="factura-electronica__product-side">
+                          <strong>
+                            <SkeletonText />
+                          </strong>
+                          <button type="button" disabled tabIndex={-1}>
+                            <SkeletonText />
+                          </button>
+                        </div>
+                      </article>
+                      <article className="factura-electronica__product-card">
+                        <div className="factura-electronica__product-image" data-skeleton-image="true" />
+                        <div className="factura-electronica__product-content">
+                          <p>
+                            <SkeletonText />
+                          </p>
+                          <h4>
+                            <SkeletonText />
+                          </h4>
+                          <small>
+                            <SkeletonText />
+                          </small>
+                        </div>
+                        <div className="factura-electronica__product-side">
+                          <strong>
+                            <SkeletonText />
+                          </strong>
+                          <button type="button" disabled tabIndex={-1}>
+                            <SkeletonText />
+                          </button>
+                        </div>
+                      </article>
+                      <article className="factura-electronica__product-card">
+                        <div className="factura-electronica__product-image" data-skeleton-image="true" />
+                        <div className="factura-electronica__product-content">
+                          <p>
+                            <SkeletonText />
+                          </p>
+                          <h4>
+                            <SkeletonText />
+                          </h4>
+                          <small>
+                            <SkeletonText />
+                          </small>
+                        </div>
+                        <div className="factura-electronica__product-side">
+                          <strong>
+                            <SkeletonText />
+                          </strong>
+                          <button type="button" disabled tabIndex={-1}>
+                            <SkeletonText />
+                          </button>
+                        </div>
+                      </article>
+                    </div>
+                  </SkeletonRows> : null}
                 {posProductsError ? <div className="factura-electronica__error">{posProductsError}</div> : null}
                 {!loadingPosProducts && !posProductsError && filteredPosProductOptions.length === 0 ? (
                   <p className="factura-electronica__empty">No encontramos productos o servicios para facturar con esa búsqueda.</p>
@@ -1907,7 +1999,108 @@ export const FacturaElectronicaPage = () => {
               <h3 id="factura-electronica-cancellations-title">Historial de cancelaciones</h3>
               <p>Factura {getInvoiceDisplayFolio(selectedInvoiceForCancellations)} · UUID {selectedInvoiceForCancellations.uuid ?? "Pendiente"}</p>
             </div>
-            {isLoadingCancellations ? <p className="factura-electronica__empty"><LoadingSkeleton variant="list" label="Cargando cancelaciones..." /></p> : null}
+            {isLoadingCancellations ? <SkeletonRows label="Cargando cancelaciones">
+                <div className="factura-electronica__table-wrap">
+                  <table className="factura-electronica__table">
+                    <thead>
+                      <tr>
+                        <th>
+                          <SkeletonText />
+                        </th>
+                        <th>
+                          <SkeletonText />
+                        </th>
+                        <th>
+                          <SkeletonText />
+                        </th>
+                        <th>
+                          <SkeletonText />
+                        </th>
+                        <th>
+                          <SkeletonText />
+                        </th>
+                        <th>
+                          <SkeletonText />
+                        </th>
+                        <th>
+                          <SkeletonText />
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td className="factura-electronica__mono">
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td className="factura-electronica__mono">
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td className="factura-electronica__mono">
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                        <td>
+                          <SkeletonText />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </SkeletonRows> : null}
             {cancellationsError ? <div className="factura-electronica__error">{cancellationsError}</div> : null}
             {!isLoadingCancellations && !cancellationsError && selectedInvoiceCancellations.length === 0 ? <p className="factura-electronica__empty">No hay cancelaciones registradas para esta factura.</p> : null}
             {selectedInvoiceCancellations.length > 0 ? (

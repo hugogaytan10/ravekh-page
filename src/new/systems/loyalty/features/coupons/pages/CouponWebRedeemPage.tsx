@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import cuponsito from "../assets/cuponsito.png";
 import { useCouponsTheme } from "../interface/useCouponsTheme";
 import { redeemCouponByUser } from "../services/couponsApi";
-import { getCuponesRole, getCuponesUserName, hasCuponesSession } from "../services/session";
+import { getCuponesUserName } from "../services/session";
 import { readPosSessionSnapshot, resolvePosOperatorRole } from "../../../../pos/shared/config/posSession";
 import { POS_V2_PATHS } from "../../../../pos/routing/PosV2Paths";
 
@@ -16,86 +16,37 @@ const CouponWebRedeemPage: React.FC = () => {
   const couponId = useMemo(() => Number(searchParams.get("couponId")), [searchParams]);
   const userId = useMemo(() => Number(searchParams.get("userId")), [searchParams]);
 
-  const isValidPayload = Number.isInteger(couponId) && couponId > 0 && Number.isInteger(userId) && userId > 0;
-  const legacyCouponsAdmin = getCuponesRole().toUpperCase() === "ADMINISTRADOR";
+  const isValidPayload = Number.isSafeInteger(couponId) && couponId > 0 && Number.isSafeInteger(userId) && userId > 0;
   const posSession = readPosSessionSnapshot();
   const posRole = resolvePosOperatorRole(posSession.token);
   const hasPosSession = posSession.token.length > 0 && Number.isFinite(posSession.businessId) && posSession.businessId > 0;
-  const canRedeemFromWeb = legacyCouponsAdmin || posRole === "admin" || posRole === "manager" || posRole === "staff";
+  const canRedeemFromWeb = posRole === "admin" || posRole === "manager" || posRole === "staff";
 
+  const redeeming = useRef(false);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    if (!hasCuponesSession() && !hasPosSession) {
-      navigate("/login-punto-venta", {
-        replace: true,
-        state: { redirectTo: window.location.pathname + window.location.search }
-      });
-      return;
-    }
+  const canSubmit = hasPosSession && canRedeemFromWeb && isValidPayload;
+  const signIn = () => navigate(POS_V2_PATHS.login, {
+    state: { couponReturnTo: window.location.pathname + window.location.search },
+  });
 
-    if (!canRedeemFromWeb) {
+  const redeem = async () => {
+    if (!canSubmit || redeeming.current || status === "success") return;
+    redeeming.current = true;
+    setStatus("loading");
+    setMessage("Canjeando el cupón…");
+    try {
+      await redeemCouponByUser(couponId, userId);
+      setStatus("success");
+      setMessage(`Cupón #${couponId} canjeado correctamente.`);
+    } catch (error) {
       setStatus("error");
-      setMessage("Necesitas iniciar sesión en POS con rol ADMINISTRADOR, GERENTE o AYUDANTE para canjear en web.");
-      return;
+      setMessage(error instanceof Error ? error.message : "No se pudo canjear el cupón.");
+    } finally {
+      redeeming.current = false;
     }
-
-    if (!isValidPayload) {
-      setStatus("error");
-      setMessage("El código QR para web no contiene un cupón válido.");
-      return;
-    }
-
-    let isMounted = true;
-
-    const redeem = async () => {
-      setStatus("loading");
-      setMessage("Procesando reclamo del cupón...");
-
-      try {
-        await redeemCouponByUser(couponId, userId);
-
-        if (!isMounted) {
-          return;
-        }
-
-        const successMessage = `Felicidades, se canjeó con éxito el cupón #${couponId}.`;
-        setStatus("success");
-        setMessage(successMessage);
-
-        if (hasPosSession) {
-          navigate(POS_V2_PATHS.loyalty, {
-            replace: true,
-            state: { webCouponRedeemSuccess: successMessage },
-          });
-          return;
-        }
-
-        navigate("/coupons/admin/success", {
-          replace: true,
-          state: {
-            title: "Felicidades",
-            subtitle: "Se canjeó con éxito el cupón.",
-            detail: `Cupón #${couponId} · Usuario #${userId}`,
-          },
-        });
-      } catch (error) {
-        if (!isMounted) {
-          return;
-        }
-
-        setStatus("error");
-        setMessage(error instanceof Error ? error.message : "No se pudo reclamar el cupón.");
-      }
-    };
-
-    void redeem();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [canRedeemFromWeb, couponId, hasPosSession, isValidPayload, navigate, userId]);
+  };
 
   return (
     <div
@@ -131,7 +82,7 @@ const CouponWebRedeemPage: React.FC = () => {
             <div>
               <p className="text-sm font-semibold">Hola{userName ? ` ${userName}` : ""}</p>
               <p className="text-sm" style={{ color: theme.textMuted }}>
-                Reclamo de cupón en web
+                Canje de cupón en web
               </p>
             </div>
           </div>
@@ -142,15 +93,31 @@ const CouponWebRedeemPage: React.FC = () => {
             className="rounded-2xl px-5 py-5 shadow-[0_14px_28px_rgba(0,0,0,0.22)] border"
             style={{ backgroundColor: theme.surface, color: theme.textPrimary, borderColor: theme.border }}
           >
-            <p className="text-base font-extrabold">Resultado del reclamo</p>
+            <p className="text-base font-extrabold">Canje de cupón</p>
             <p
+              role="status"
               className={`mt-3 text-sm font-semibold ${
                 status === "success" ? "text-emerald-500" : status === "error" ? "text-red-500" : ""
               }`}
               style={status === "loading" ? { color: theme.textMuted } : undefined}
             >
-              {message}
+              {message || (!isValidPayload
+                ? "El QR no contiene un cupón válido."
+                : !hasPosSession
+                  ? "Inicia sesión en el POS para canjear este cupón."
+                  : !canRedeemFromWeb
+                    ? "Tu cuenta no tiene permiso para canjear cupones."
+                    : `Confirma el canje del cupón #${couponId}.`)}
             </p>
+            {isValidPayload && !hasPosSession && (
+              <button type="button" className="mt-4 underline font-semibold" onClick={signIn}>Iniciar sesión en POS</button>
+            )}
+            {canSubmit && status !== "success" && (
+              <button type="button" className="mt-4 underline font-semibold" disabled={status === "loading"} onClick={() => void redeem()}>Canjear cupón</button>
+            )}
+            {status === "success" && (
+              <button type="button" className="mt-4 underline font-semibold" onClick={() => navigate(POS_V2_PATHS.loyalty)}>Volver a Fidelidad</button>
+            )}
           </section>
         </main>
       </div>

@@ -186,7 +186,7 @@ const DeleteAccountPage: React.FC = () => {
             style={{ backgroundColor: theme.surface, color: theme.textPrimary }}
           >
             {isLoading ? (
-              <p className="text-sm font-semibold"><LoadingSkeleton variant="list" label="Cargando..." /></p>
+              <p className="text-sm font-semibold"><LoadingSkeleton variant="inline" label="Cargando..." /></p>
             ) : (
               <>
                 <p className="text-sm font-semibold">{modalMessage}</p>

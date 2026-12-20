@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {readActivePosBranchId, onPosBranchUpdated} from "../../../shared/config/posBranch";
 import { readPosCurrency, resolvePosCurrency } from "../../../shared/config/posCurrency";
@@ -11,6 +12,7 @@ import { PosV2Shell } from "../../../shared/ui/PosV2Shell";
 import { usePlanActionGuard } from "../../../shared/hooks/usePlanActionGuard";
 import { PlanUpgradeModal } from "../../../shared/ui/PlanUpgradeModal";
 import "./PosV2CashClosingPage.css";
+import {CashFundAssignment} from "./CashFundAssignment";
 
 const API_BASE_URL = getPosApiBaseUrl();
 type ClosingView = {
@@ -42,7 +44,7 @@ export const PosV2CashClosingPage = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string>("");
-  const hasSalesToClose = currentTotal > 0;
+  const hasSalesToClose = currentTotal !== 0;
   const { runWithPlanAccess, blockedAction, closeBlockedActionModal, goToUpgradePlan, checkingPlanAccess } = usePlanActionGuard();
 
   const page = useMemo(() => {
@@ -149,7 +151,7 @@ export const PosV2CashClosingPage = () => {
     }
 
     if (!hasSalesToClose) {
-      setError("No hay ventas acumuladas para cerrar caja.");
+      setError("No hay importes pendientes para cerrar caja.");
       return;
     }
 
@@ -163,9 +165,9 @@ export const PosV2CashClosingPage = () => {
         const preview = await page.loadCurrentPreview(employeeId, session.token);
         if (readActivePosBranchId() !== branchAtStart) throw new Error("La sucursal cambió. Vuelve a consultar el corte.");
         const normalizedTotal = preview.total;
-        if (!Number.isFinite(normalizedTotal) || normalizedTotal <= 0) {
+        if (!Number.isFinite(normalizedTotal) || normalizedTotal === 0) {
           setCurrentTotal(0);
-          setError("No hay ventas acumuladas para cerrar caja.");
+          setError("No hay importes pendientes para cerrar caja.");
           return;
         }
         await page.register({ employeeId }, session.token);
@@ -233,10 +235,27 @@ export const PosV2CashClosingPage = () => {
           </section>
         )}
 
+        {canManageClosings && Number(selectedEmployeeId)>0 && !showDeletedEmployees && <CashFundAssignment key={selectedEmployeeId+":"+activeBranchId} employeeId={Number(selectedEmployeeId)} branchId={activeBranchId} disabled={loading||saving||!hasSession} onAssigned={()=>refreshData()}/> }
         <section className="pos-v2-cash-closing__grid">
           <article className="pos-v2-cash-closing__card">
             <h3>Total actual para cierre</h3>
-            {loading ? <p><LoadingSkeleton variant="chart" label="Cargando resumen..." /></p> : null}
+            {loading ? <SkeletonRows count={1} label="Cargando resumen...">
+                <div className="pos-v2-cash-closing__current">
+                  <p>
+                    <strong>
+                      <SkeletonText />
+                    </strong>
+                  </p>
+                  <p>
+                    <strong>
+                      <SkeletonText />
+                    </strong>
+                    <span>
+                      <SkeletonText />
+                    </span>
+                  </p>
+                </div>
+              </SkeletonRows> : null}
             {!loading ? (
               <div className="pos-v2-cash-closing__current">
                 {canManageClosings && <p><strong>Empleado:</strong> {employees.find(employee => String(employee.id) === selectedEmployeeId)?.fullName ?? "Sin seleccionar"}</p>}

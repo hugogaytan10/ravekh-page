@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../core/ui/LayoutSkeleton';
 import { memo, useMemo } from "react";
 import { NavLink } from "react-router-dom";
 import { FiEye, FiShoppingCart, FiTrash2, FiChevronRight } from "react-icons/fi";
@@ -176,3 +177,63 @@ export const StorefrontProductGrid = ({ products, onAdd, onRemove, onDecrement, 
     ))}
   </div>
 );
+
+export const StorefrontProductGridSkeleton = () => <div className="catalog-v2-grid"><SkeletonRows count={8} label="Cargando productos">
+    <article className="catalog-v2-grid__card group">
+      <div className="catalog-v2-grid__media">
+        <span className="catalog-v2-grid__link">
+          <div className="catalog-v2-grid__placeholder" data-skeleton-image="true" />
+        </span>
+        <button className="catalog-v2-grid__quick-view" type="button" disabled tabIndex={-1}>
+          <span className="rvk-layout-skeleton__icon" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="catalog-v2-grid__meta">
+        <h2>
+          <span className="catalog-v2-grid__name-link">
+            <SkeletonText />
+          </span>
+        </h2>
+        <div className="catalog-v2-grid__bottom">
+          <div className="catalog-v2-grid__price-slot">
+            <div className="catalog-v2-grid__price-stack">
+              <small className="catalog-v2-grid__price-label">
+                <SkeletonText />
+              </small>
+              <div className="catalog-v2-grid__prices">
+                <span>
+                  <SkeletonText />
+                </span>
+                <small>
+                  <SkeletonText />
+                </small>
+              </div>
+            </div>
+          </div>
+          <button type="button" disabled tabIndex={-1}>
+            <span className="rvk-layout-skeleton__icon" aria-hidden="true" />
+          </button>
+        </div>
+        <span className="catalog-v2-grid__wholesale-preview">
+          <span>
+            <strong>
+              <SkeletonText />
+            </strong>
+            <small>
+              <SkeletonText />
+            </small>
+          </span>
+          <span className="rvk-layout-skeleton__icon" aria-hidden="true" />
+        </span>
+      </div>
+      <div className="catalog-v2-grid__qty">
+        <button type="button" disabled tabIndex={-1}>
+          <SkeletonText />
+        </button>
+        <input type="number" disabled aria-hidden="true" />
+        <button type="button" disabled tabIndex={-1}>
+          <SkeletonText />
+        </button>
+      </div>
+    </article>
+  </SkeletonRows></div>;

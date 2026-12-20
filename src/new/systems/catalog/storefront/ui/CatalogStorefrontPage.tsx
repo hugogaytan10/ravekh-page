@@ -15,7 +15,7 @@ import {
 import { CatalogStorefrontExperiencePage } from "../pages/CatalogStorefrontExperiencePage";
 import { CatalogStorefrontService } from "../services/CatalogStorefrontService";
 import { StorefrontBusiness, StorefrontCartItem, StorefrontProduct } from "../model/CatalogStorefrontModels";
-import { StorefrontProductGrid } from "./StorefrontProductGrid";
+import { StorefrontProductGrid, StorefrontProductGridSkeleton } from "./StorefrontProductGrid";
 import { VariantSelectionModalV2 } from "./VariantSelectionModalV2";
 import { formatCatalogTotal, getEffectiveCatalogPrice, normalizeWholesalePriceTiers } from "./catalogPrice";
 import { CatalogSocialFooter } from "./CatalogSocialFooter";
@@ -40,13 +40,7 @@ const buildAbsoluteCatalogUrl = (value?: string | null): string => {
     : new URL(normalized.startsWith("/") ? normalized : `/${normalized}`, window.location.origin).toString();
 };
 
-const SkeletonGrid = () => (
-  <div className="catalog-v2-grid" aria-hidden="true">
-    {Array.from({ length: 8 }).map((_, index) => (
-      <article key={index} className="catalog-v2-grid__skeleton" />
-    ))}
-  </div>
-);
+const SkeletonGrid = StorefrontProductGridSkeleton;
 
 const isCatalogDebugEnabled = () => {
   if (typeof window === "undefined") return false;

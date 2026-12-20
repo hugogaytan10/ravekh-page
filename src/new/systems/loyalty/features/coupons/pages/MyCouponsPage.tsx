@@ -1,4 +1,5 @@
-import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+
 import {couponBranchLabel} from "../../../rewards-management/model/RewardCoupon";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -96,7 +97,32 @@ const MyCouponsPage: React.FC = () => {
 
         <main className="mt-8 relative space-y-5">
           {isLoading ? (
-            <p className="text-sm font-semibold" style={{ color: theme.textMuted }}><LoadingSkeleton variant="list" label="Cargando mis coupons..." /></p>
+            <SkeletonRows count={3} label="Cargando mis coupons...">
+                <section className="relative rounded-2xl px-5 py-4 shadow-[0_14px_28px_rgba(0,0,0,0.22)] flex items-center gap-4 border">
+                  <div className="h-16 w-16 rounded-xl border-2 flex items-center justify-center">
+                    <span className="rvk-layout-skeleton__icon" aria-hidden="true" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-base font-extrabold">
+                      <SkeletonText />
+                    </p>
+                    <p className="text-sm leading-snug">
+                      <SkeletonText />
+                    </p>
+                    <p className="text-xs">
+                      <SkeletonText />
+                    </p>
+                    <button
+                      className="mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold shadow-[0_6px_14px_rgba(0,0,0,0.18)]"
+                      type="button"
+                      disabled
+                      tabIndex={-1}
+                    >
+                      <SkeletonText />
+                    </button>
+                  </div>
+                </section>
+              </SkeletonRows>
           ) : null}
 
           {errorMessage ? <p className="text-sm font-semibold text-red-500">{errorMessage}</p> : null}

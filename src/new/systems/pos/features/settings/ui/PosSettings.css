@@ -32,7 +32,7 @@
 .pos-settings { max-width:1100px; }
 .pos-settings__card { padding:16px; }
 .pos-settings__link { min-height:58px; gap:12px; padding:12px; font-size:14px; font-weight:500; }
-.pos-settings__icon { width:36px; height:36px; border:.5px solid var(--pos-v2-border); border-radius:50%; background:var(--pos-v2-background); display:grid; place-items:center; flex-shrink:0; }
+.pos-settings__icon { width:36px; height:36px; border:.5px solid var(--pos-v2-border); border-radius:50%; background:var(--pos-v2-background); color:var(--pos-v2-text); display:grid; place-items:center; flex-shrink:0; }
 .pos-settings__link > span:not(.pos-settings__icon) { flex:1; }
 .pos-settings__row { font-size:13px; font-weight:500; }
 .pos-settings__row input[type=checkbox] { appearance:none; width:40px; height:24px; border-radius:12px; background:var(--pos-v2-border); position:relative; cursor:pointer; }

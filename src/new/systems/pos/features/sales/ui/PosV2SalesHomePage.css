@@ -2124,3 +2124,14 @@ button.is-active{
 .pos-v2-sales-home__variant-option input:focus-visible + button { outline: 2px solid var(--pos-v2-accent); outline-offset: 1px; }
 
 .pos-v2-sales-home__original-price { color: #64748b; font-size: .78rem; }
+
+/* Keep loading cards in the real responsive grid/list, with the same element sizes. */
+.pos-v2-sales-home__skeleton-text {
+  color: transparent;
+  background: var(--pos-border, #d9dce3);
+  border-radius: 4px;
+  user-select: none;
+}
+.pos-v2-sales-home__product-skeleton {
+  pointer-events: none;
+}

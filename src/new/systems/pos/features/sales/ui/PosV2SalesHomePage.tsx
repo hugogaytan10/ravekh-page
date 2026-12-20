@@ -1,4 +1,5 @@
-import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+
 import {authenticatedFetch as fetch} from '../../../../../core/api/sessionFetch';
 import { shareSaleTicket, type CompletedSale, type CompletedSaleLine } from "./saleTicket";
 import {isVariantAvailableForSale} from "../model/variantAvailability";
@@ -102,6 +103,7 @@ type PaymentMethod =
 type MobileStep = "catalog" | "cart" | "checkout";
 type SaleLimitDetails = {
   limit?: number;
+  totalOrders?: number;
   totalOrdersThisMonth?: number;
 };
 
@@ -118,7 +120,7 @@ type SaleMutationResponse = {
 
 type PlanUpgradePromptState = {
   limit: number;
-  totalOrdersThisMonth: number | null;
+  totalOrders: number | null;
   message: string;
 };
 
@@ -524,23 +526,23 @@ export const PosV2SalesHomePage = () => {
 
   const openPlanUpgradePrompt = (responseData: SaleMutationResponse | null) => {
     const rawLimit = Number(responseData?.details?.limit);
-    const rawTotalOrders = Number(responseData?.details?.totalOrdersThisMonth);
+    const rawTotalOrders = Number(responseData?.details?.totalOrders ?? responseData?.details?.totalOrdersThisMonth);
     const limit =
       Number.isFinite(rawLimit) && rawLimit > 0
         ? rawLimit
         : FREE_PLAN_SALES_LIMIT;
-    const totalOrdersThisMonth =
+    const totalOrders =
       Number.isFinite(rawTotalOrders) && rawTotalOrders >= 0
         ? rawTotalOrders
         : null;
     const message =
       responseData?.message?.trim() ||
-      `Tu plan gratuito permite hasta ${limit} ventas al mes. Actualiza tu plan para seguir registrando ventas.`;
+      `Tu plan gratuito permite hasta ${limit} ventas en total. Actualiza tu plan para seguir registrando ventas.`;
 
     setValidationError(null);
     setPlanUpgradePrompt({
       limit,
-      totalOrdersThisMonth,
+      totalOrders,
       message,
     });
     setMobileStep("checkout");
@@ -551,7 +553,7 @@ export const PosV2SalesHomePage = () => {
     setSalesPlanUnlockModal({
       title: "Activa START",
       message:
-        "Completa el pago para activar tu plan y seguir registrando ventas este mes.",
+        "Completa el pago para activar tu plan y seguir registrando ventas.",
       buttonText: "Continuar al pago",
       unlockFeature: "Pos",
     });
@@ -2372,16 +2374,26 @@ export const PosV2SalesHomePage = () => {
             })}
           </div>
 
-          {loadingProducts ? (
-            <p className="pos-v2-sales-home__empty"><LoadingSkeleton variant="cards" label="Cargando productos…" /></p>
-          ) : null}
-
-          {productsError ? (
+{productsError ? (
             <p className="pos-v2-sales-home__error">{productsError}</p>
           ) : null}
           <div
             className={`pos-v2-sales-home__products ${isGrid ? "is-grid" : "is-list"}`}
           >
+            {loadingProducts && filteredProducts.length === 0 ? Array.from({length: 8}, (_, index) => (
+              <article key={index} className={`pos-v2-sales-home__product-card pos-v2-sales-home__product-skeleton ${!isGrid ? "is-list-item" : ""}`} aria-label="Cargando productos" aria-busy="true">
+                <div className="pos-v2-sales-home__product-image-placeholder" aria-hidden="true" />
+                <div className="pos-v2-sales-home__product-content" aria-hidden="true">
+                  <p className="pos-v2-sales-home__product-category"><span className="pos-v2-sales-home__skeleton-text">Categoría</span></p>
+                  <h3><span className="pos-v2-sales-home__skeleton-text">Nombre del producto</span></h3>
+                  <small><span className="pos-v2-sales-home__skeleton-text">Disponibles</span></small>
+                </div>
+                <div className="pos-v2-sales-home__product-side" aria-hidden="true">
+                  <strong><span className="pos-v2-sales-home__skeleton-text">$000.00</span></strong>
+                  <button type="button" disabled tabIndex={-1}><span className="pos-v2-sales-home__skeleton-text">Agregar</span></button>
+                </div>
+              </article>
+            )) : null}
             {filteredProducts.map((product) => {
               const sellableVariants = product.variants.filter(
                 (variant) => variant.stock === null || variant.stock > 0,
@@ -3218,14 +3230,7 @@ export const PosV2SalesHomePage = () => {
           aria-label="Barra de mesas"
         >
           {loadingTables ? (
-            <div
-              className="pos-v2-sales-home__tables-skeleton"
-              aria-hidden="true"
-            >
-              {Array.from({ length: 4 }).map((_, index) => (
-                <span key={`tables-skeleton-${index}`} />
-              ))}
-            </div>
+            <SkeletonRows count={4} label="Cargando mesas"><button type="button" disabled><SkeletonText /></button></SkeletonRows>
           ) : (
             <>
               <button
@@ -3292,14 +3297,7 @@ export const PosV2SalesHomePage = () => {
 
             <div className="pos-v2-sales-home__tables-modal-grid">
               {loadingTables ? (
-                <div
-                  className="pos-v2-sales-home__tables-skeleton"
-                  aria-hidden="true"
-                >
-                  {Array.from({ length: 6 }).map((_, index) => (
-                    <span key={`modal-table-skeleton-${index}`} />
-                  ))}
-                </div>
+                <SkeletonRows count={6} label="Cargando mesas"><button type="button" disabled><SkeletonText /></button></SkeletonRows>
               ) : (
                 visibleTables.map((table) => {
                   const isActive = String(table.id) === selectedTableId;
@@ -3371,7 +3369,7 @@ export const PosV2SalesHomePage = () => {
               <article>
                 <span>Ventas usadas</span>
                 <strong>
-                  {planUpgradePrompt.totalOrdersThisMonth ??
+                  {planUpgradePrompt.totalOrders ??
                     planUpgradePrompt.limit}
                   /{planUpgradePrompt.limit}
                 </strong>

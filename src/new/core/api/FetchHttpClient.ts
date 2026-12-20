@@ -1,3 +1,4 @@
+import {getApiErrorMessage} from './apiErrorMessage';
 import {authenticatedFetch as fetch} from './sessionFetch';
 import { HttpClient, HttpRequest } from "./HttpClient";
 import { readActivePosBranchId } from "../../systems/pos/shared/config/posBranch";
@@ -77,10 +78,9 @@ export class FetchHttpClient implements HttpClient {
   }
 
   private throwRequestError(status: number, responseData: unknown): never {
-    const payload = responseData as { message?: string; error?: string } | null;
-    const responseMessage = [payload?.message, payload?.error].filter(Boolean).join(" · ");
+    const responseMessage = getApiErrorMessage(responseData, status);
     const error = new Error(
-      responseMessage || `Request failed: ${status}`,
+      responseMessage,
     ) as Error & {
       status?: number;
       payload?: unknown;

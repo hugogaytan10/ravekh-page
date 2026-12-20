@@ -1,3 +1,4 @@
+import { hasRequiredPlan, normalizePosPlan } from "../../../pos/shared/config/posPlanAccess";
 import {isCatalogBusinessId} from "../ui/catalogBranchContext";
 import { ICatalogStorefrontRepository } from "../interface/ICatalogStorefrontRepository";
 import { CatalogOrderPayload, StorefrontBusiness, StorefrontProduct, StorefrontWholesalePrice } from "../model/CatalogStorefrontModels";
@@ -102,7 +103,7 @@ export type StorefrontProductExtras = {
 
 export type StorefrontBusinessCheckoutConfig = {
   stripeAccountId: string | null;
-  chargesEnabled: boolean;
+  cardPaymentsAvailable: boolean;
   currency: string;
 };
 
@@ -902,10 +903,10 @@ export class CatalogStorefrontApi implements ICatalogStorefrontRepository {
     if (!isCatalogBusinessId(businessId)) return null;
     const response = await fetch(`${normalizeBase(this.baseUrl)}business/${businessId}`);
     if (!response.ok) return null;
-    const data = (await response.json()) as { StripeAccountId?: string | null; ChargesEnabled?: number | string; MoneyTipe?: string | null };
+    const data = (await response.json()) as { StripeAccountId?: string | null; ChargesEnabled?: number | string; MoneyTipe?: string | null; Plan?: string | null };
     return {
       stripeAccountId: data.StripeAccountId ?? null,
-      chargesEnabled: Number(data.ChargesEnabled ?? 0) === 1,
+      cardPaymentsAvailable: hasRequiredPlan(normalizePosPlan(data.Plan), "START") && Number(data.ChargesEnabled ?? 0) === 1,
       currency: (data.MoneyTipe || "MXN").toUpperCase(),
     };
   }

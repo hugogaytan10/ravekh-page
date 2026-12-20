@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../core/ui/LoadingSkeleton";
 import { FiChevronDown, FiChevronRight } from "react-icons/fi";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -121,7 +122,7 @@ export const CatalogOrderInfoPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const submitInFlightRef = useRef(false);
   const [cardEnabled, setCardEnabled] = useState(
-    () => branchContext.isMain && Boolean(cachedCheckoutOptions?.businessConfig?.stripeAccountId && cachedCheckoutOptions.businessConfig.chargesEnabled),
+    () => branchContext.isMain && Boolean(cachedCheckoutOptions?.businessConfig?.stripeAccountId && cachedCheckoutOptions.businessConfig.cardPaymentsAvailable),
   );
   const [shippingOptions, setShippingOptions] = useState<ShippingOptions>(
     () => toShippingOptions(cachedCheckoutOptions?.shippingResponse),
@@ -182,7 +183,7 @@ export const CatalogOrderInfoPage = () => {
           await loadCatalogCheckoutOptions(api, businessId);
         if (cancelled) return;
 
-        const cardAvailable = branchContext.isMain && Boolean(businessConfig?.stripeAccountId && businessConfig?.chargesEnabled);
+        const cardAvailable = branchContext.isMain && Boolean(businessConfig?.stripeAccountId && businessConfig.cardPaymentsAvailable);
         setCardEnabled(cardAvailable);
         if (!cardAvailable) setPaymentMethod("efectivo");
 
@@ -380,7 +381,7 @@ export const CatalogOrderInfoPage = () => {
         }
         const businessConfig = await api.getBusinessCheckoutConfig(String(businessId));
 
-        if (!businessConfig?.stripeAccountId || !businessConfig.chargesEnabled) {
+        if (!businessConfig?.stripeAccountId || !businessConfig.cardPaymentsAvailable) {
           throw new Error("El negocio no tiene pago con tarjeta disponible.");
         }
 
@@ -477,7 +478,24 @@ export const CatalogOrderInfoPage = () => {
         {generalError ? <p className="catalog-v2-order-info__error" role="alert">{generalError}</p> : null}
         {checkoutOptionsFailed && <button type="button" onClick={() => {setGeneralError(null); setCheckoutAttempt(value => value + 1);}}>Reintentar carga de opciones</button>}
         {stripeOrderError && <button type="button" disabled={submitting} onClick={() => {setStripeOrderError(false); setStripeReturnHandled(false);}}>Reintentar registro del pedido</button>}
-        {checkoutOptionsLoading ? <p><LoadingSkeleton variant="form" label="Preparando las opciones del pedido…" /></p> : null}
+        {checkoutOptionsLoading ? <SkeletonRows label="Preparando las opciones del pedido…">
+            <section className="card open">
+              <div className="grid">
+                <label>
+                  <SkeletonText />
+                  <input disabled />
+                </label>
+                <label>
+                  <SkeletonText />
+                  <input disabled />
+                </label>
+                <label className="full">
+                  <SkeletonText />
+                  <input disabled />
+                </label>
+              </div>
+            </section>
+          </SkeletonRows> : null}
 
         {!checkoutOptionsLoading && checkoutOptions.ContactInformation ? (
           <article className="card open">

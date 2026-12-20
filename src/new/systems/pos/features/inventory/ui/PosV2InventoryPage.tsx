@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {StockTransferModal} from './StockTransferModal';
 import { posMoneyFormatter as moneyFormatter } from "../../../shared/config/posCurrency";
@@ -195,8 +196,46 @@ export const PosV2InventoryPage = () => {
         </section>
 
         <ul className="pos-v2-inventory__list">
-          {loading ? <li className="is-empty"><LoadingSkeleton variant="cards" label="Cargando inventario..." /></li> : null}
-          {!loading && searchingGlobalCatalog ? <li className="is-empty"><LoadingSkeleton variant="cards" label="Buscando en todo el inventario..." /></li> : null}
+          {loading ? <SkeletonRows count={3} label="Cargando inventario...">
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-inventory__item-actions">
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+            </SkeletonRows> : null}
+          {!loading && searchingGlobalCatalog ? <SkeletonRows count={3} label="Buscando en todo el inventario...">
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-inventory__item-actions">
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+            </SkeletonRows> : null}
           {!loading && filteredCards.map((card) => (
             <li key={card.id}>
               <div>

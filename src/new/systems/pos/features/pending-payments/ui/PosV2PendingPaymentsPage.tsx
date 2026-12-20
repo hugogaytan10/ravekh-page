@@ -1,3 +1,4 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FetchHttpClient } from "../../../../../core/api/FetchHttpClient";
@@ -149,7 +150,26 @@ export const PosV2PendingPaymentsPage = () => {
         {notice ? <p className="pos-pending__message is-success">{notice}</p> : null}
         <div className="pos-pending__layout">
           <div className="pos-pending__list" aria-busy={loading}>
-            {loading ? <div className="pos-pending__empty"><LoadingSkeleton variant="form" label="Cargando cuentas..." /></div> : null}
+            {loading ? <div className="pos-pending__empty"><SkeletonRows count={3} label="Cargando cuentas...">
+                <button className="pos-pending__account" type="button" disabled tabIndex={-1}>
+                  <span>
+                    <strong>
+                      <SkeletonText />
+                    </strong>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                  </span>
+                  <span className="pos-pending__balance">
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <strong>
+                      <SkeletonText />
+                    </strong>
+                  </span>
+                </button>
+              </SkeletonRows></div> : null}
             {!loading && filtered.length === 0 ? <div className="pos-pending__empty">No hay cuentas pendientes.</div> : null}
             {filtered.map((account) => (
               <button key={account.orderId} type="button" className={`pos-pending__account ${selected?.orderId === account.orderId ? "is-active" : ""}`} onClick={() => void openDetail(account)}>
