@@ -2,7 +2,7 @@ import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton'
 
 import {couponBranchLabel} from "../../../rewards-management/model/RewardCoupon";
 import React, { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import cuponsito from "../assets/cuponsito.png";
 import { CuponesNav } from "../interface/CouponsNav";
 import { useCouponsTheme } from "../interface/useCouponsTheme";
@@ -91,7 +91,7 @@ const HomePage: React.FC = () => {
 
       try {
         if (!userId) {
-          setClaimedCouponsError("Necesitamos tu sesión activa para ver tus coupons.");
+          setClaimedCouponsError("Necesitamos tu sesión activa para ver tus cupones.");
           setClaimedCoupons([]);
           return;
         }
@@ -104,7 +104,7 @@ const HomePage: React.FC = () => {
         setClaimedCoupons(safeCoupons);
       } catch (error) {
         setClaimedCoupons([]);
-        setClaimedCouponsError(error instanceof Error ? error.message : "No se pudieron cargar tus coupons.");
+        setClaimedCouponsError(error instanceof Error ? error.message : "No se pudieron cargar tus cupones.");
       } finally {
         setIsLoadingCoupons(false);
       }
@@ -138,8 +138,8 @@ const HomePage: React.FC = () => {
         ) : (
           <CouponsPageHeader
             theme={theme}
-            title="Mis coupons reclamados"
-            subtitle="Estos coupons ya son tuyos."
+            title="Mis cupones reclamados"
+            subtitle="Estos cupones ya son tuyos."
             showAvatar={false}
             onBack={() => setActiveView("overview")}
             backLabel="Volver a inicio"
@@ -187,30 +187,29 @@ const HomePage: React.FC = () => {
             ))}
 
             <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
+              <Link
                 className="flex flex-col items-center justify-center rounded-xl px-2 py-3 shadow-[0_12px_24px_rgba(0,0,0,0.2)] border"
                 style={{ backgroundColor: theme.accent, color: theme.textPrimary, borderColor: theme.border }}
-                onClick={() => navigate("/coupons/visits")}
+                to="/coupons/visits"
               >
                 <img src={cuponsito} alt="Mis visitas" className="h-12 w-12 object-contain" />
                 <span className="mt-2 font-bold text-sm">Mis visitas</span>
-              </button>
+              </Link>
               <button
                 type="button"
                 className="flex flex-col items-center justify-center rounded-xl px-2 py-3 shadow-[0_12px_24px_rgba(0,0,0,0.2)] border"
                 style={{ backgroundColor: theme.accent, color: theme.textPrimary, borderColor: theme.border }}
                 onClick={() => setActiveView("myCoupons")}
               >
-                <img src={cuponsito} alt="Mis coupons" className="h-12 w-12 object-contain" />
-                <span className="mt-2 font-bold text-sm">Mis coupons</span>
+                <img src={cuponsito} alt="Mis cupones" className="h-12 w-12 object-contain" />
+                <span className="mt-2 font-bold text-sm">Mis cupones</span>
               </button>
             </div>
           </main>
         ) : (
           <main className="mt-8 relative space-y-5 pb-10">
             {isLoadingCoupons ? (
-              <SkeletonRows count={3} label="Cargando mis coupons...">
+              <SkeletonRows count={3} label="Cargando mis cupones...">
                   <section className="relative rounded-2xl px-5 py-4 shadow-[0_14px_28px_rgba(0,0,0,0.22)] flex items-center gap-4 border">
                     <div className="h-16 w-16 rounded-xl border-2 flex items-center justify-center">
                       <span className="rvk-layout-skeleton__icon" aria-hidden="true" />
@@ -242,7 +241,7 @@ const HomePage: React.FC = () => {
 
             {!isLoadingCoupons && !claimedCouponsError && claimedCoupons.length === 0 ? (
               <p className="text-sm font-semibold" style={{ color: theme.textMuted }}>
-                Aún no tienes coupons reclamados.
+                Aún no tienes cupones reclamados.
               </p>
             ) : null}
 

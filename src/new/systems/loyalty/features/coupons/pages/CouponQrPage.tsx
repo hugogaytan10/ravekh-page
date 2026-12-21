@@ -159,7 +159,7 @@ const CouponQrPage: React.FC = () => {
               style={{ backgroundColor: theme.accent, color: theme.textPrimary }}
               onClick={() => navigate("/coupons/my-coupons")}
             >
-              Volver a mis coupons
+              Volver a mis cupones
             </button>
           </div>
         </main>

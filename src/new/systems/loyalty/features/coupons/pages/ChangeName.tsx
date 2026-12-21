@@ -58,7 +58,7 @@ const ChangeName: React.FC = () => {
           <div>
             <p className="text-sm font-semibold">Actualiza tu nombre</p>
             <p className="text-sm" style={{ color: theme.textMuted }}>
-              Este nombre se mostrará en tus coupons.
+              Este nombre se mostrará en tus cupones.
             </p>
           </div>
         </header>
