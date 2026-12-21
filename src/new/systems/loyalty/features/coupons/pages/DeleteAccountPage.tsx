@@ -102,7 +102,7 @@ const DeleteAccountPage: React.FC = () => {
           >
             <p className="text-base font-extrabold">Confirma la eliminación</p>
             <p className="mt-2 text-sm" style={{ color: theme.textMuted }}>
-              Al eliminar tu cuenta perderás acceso a tus coupons y tu historial de visitas.
+              Al eliminar tu cuenta perderás acceso a tus cupones y tu historial de visitas.
             </p>
             <div className="mt-4 flex items-center gap-3">
               <button

@@ -2,7 +2,7 @@ import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton'
 
 import {couponBranchLabel} from "../../../rewards-management/model/RewardCoupon";
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import cuponsito from "../assets/cuponsito.png";
 import { CuponesNav } from "../interface/CouponsNav";
 import { useCouponsTheme } from "../interface/useCouponsTheme";
@@ -73,7 +73,7 @@ const CouponsPage: React.FC = () => {
         }
       } catch (error) {
         if (!isMounted) return;
-        setErrorMessage(error instanceof Error ? error.message : "No se pudieron cargar los coupons.");
+        setErrorMessage(error instanceof Error ? error.message : "No se pudieron cargar los cupones.");
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -97,7 +97,7 @@ const CouponsPage: React.FC = () => {
     try {
       await claimCoupon({ Coupon_Id: coupon.Id, User_Id: userId });
       setCoupons((prevCoupons) => prevCoupons.filter((currentCoupon) => currentCoupon.Id !== coupon.Id));
-      setInfoMessage("Cupón reclamado correctamente. Ya lo puedes ver en Mis coupons.");
+      setInfoMessage("Cupón reclamado correctamente. Ya lo puedes ver en Mis cupones.");
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "No se pudo reclamar el cupón.");
     } finally {
@@ -136,13 +136,14 @@ const CouponsPage: React.FC = () => {
         </header>
 
         <main className="mt-8 relative space-y-5">
+          <Link to="/coupons/visits" className="relative inline-block py-2 font-semibold underline" style={{ color: theme.textPrimary }}>Mis visitas</Link>
           <div
             className="pointer-events-none absolute inset-x-[-32px] top-[130px] h-[120px] rounded-[38px] opacity-70 blur-[1px]"
             style={{ backgroundColor: theme.accent }}
           />
 
           {isLoading ? (
-            <SkeletonRows count={3} label="Cargando coupons...">
+            <SkeletonRows count={3} label="Cargando cupones...">
                 <section className="relative rounded-2xl px-5 py-4 shadow-[0_14px_28px_rgba(0,0,0,0.22)] flex items-center gap-4 border">
                   <div className="h-16 w-16 rounded-xl border-2 flex items-center justify-center">
                     <span className="rvk-layout-skeleton__icon" aria-hidden="true" />

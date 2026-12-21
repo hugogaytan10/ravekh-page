@@ -43,7 +43,7 @@ const MyCouponsPage: React.FC = () => {
     const fetchClaimedCoupons = async (): Promise<void> => {
       if (!userId) {
         setClaimedCoupons([]);
-        setErrorMessage("Necesitamos tu sesión activa para ver tus coupons.");
+        setErrorMessage("Necesitamos tu sesión activa para ver tus cupones.");
         setIsLoading(false);
         return;
       }
@@ -63,7 +63,7 @@ const MyCouponsPage: React.FC = () => {
           return;
         }
 
-        setErrorMessage(error instanceof Error ? error.message : "No se pudieron cargar tus coupons.");
+        setErrorMessage(error instanceof Error ? error.message : "No se pudieron cargar tus cupones.");
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -93,11 +93,11 @@ const MyCouponsPage: React.FC = () => {
       />
 
       <div className="relative w-full max-w-[460px] z-10">
-        <CouponsPageHeader theme={theme} title="Hola" userName={userName} subtitle="Mis coupons reclamados" />
+        <CouponsPageHeader theme={theme} title="Hola" userName={userName} subtitle="Mis cupones reclamados" />
 
         <main className="mt-8 relative space-y-5">
           {isLoading ? (
-            <SkeletonRows count={3} label="Cargando mis coupons...">
+            <SkeletonRows count={3} label="Cargando mis cupones...">
                 <section className="relative rounded-2xl px-5 py-4 shadow-[0_14px_28px_rgba(0,0,0,0.22)] flex items-center gap-4 border">
                   <div className="h-16 w-16 rounded-xl border-2 flex items-center justify-center">
                     <span className="rvk-layout-skeleton__icon" aria-hidden="true" />
@@ -129,7 +129,7 @@ const MyCouponsPage: React.FC = () => {
 
           {!isLoading && !errorMessage && claimedCoupons.length === 0 ? (
             <p className="text-sm font-semibold" style={{ color: theme.textMuted }}>
-              Aún no tienes coupons reclamados.
+              Aún no tienes cupones reclamados.
             </p>
           ) : null}
 
