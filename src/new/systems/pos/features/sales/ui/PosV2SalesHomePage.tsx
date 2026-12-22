@@ -1,3 +1,4 @@
+import {formatSplitPayments, parseSplitPayments, splitPaymentLabels, splitPaymentOptions, type SplitAmounts} from "./splitPayments";
 import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
 
 import {authenticatedFetch as fetch} from '../../../../../core/api/sessionFetch';
@@ -337,6 +338,8 @@ export const PosV2SalesHomePage = () => {
   const [fixedDiscount, setFixedDiscount] = useState("0");
   const discountSourceRef = useRef<"percent" | "fixed">("percent");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("EFECTIVO");
+  const [useSplitPayments, setUseSplitPayments] = useState(false);
+  const [splitAmounts, setSplitAmounts] = useState<SplitAmounts>({});
   const [payLater, setPayLater] = useState(false);
   const [initialPayment, setInitialPayment] = useState("0");
   const [ticket, setTicket] = useState<string | null>(null);
@@ -1326,6 +1329,8 @@ export const PosV2SalesHomePage = () => {
 
     return { subtotal, discount, taxableBase, taxAmount, total, items };
   }, [applyTax, cartItems, discountPercent, fixedDiscount, salesTax]);
+  const splitPreview = useSplitPayments ? parseSplitPayments(splitAmounts) : null;
+  const splitRemaining = Math.round(totals.total * 100) - (splitPreview?.cents ?? 0);
 
   const formatDiscountInput = (value: number): string =>
     String(Number(value.toFixed(2)));
@@ -1830,6 +1835,12 @@ export const PosV2SalesHomePage = () => {
       setValidationError("Para cobrar después, selecciona un cliente y retira la mesa activa.");
       return;
     }
+    const payments = !payLater && useSplitPayments ? splitPreview : undefined;
+    if (!payLater && useSplitPayments && (!payments || payments.payments.length < 2
+      || payments.cents !== Math.round(totals.total * 100))) {
+      setValidationError("Combina al menos dos métodos y asigna el total exacto de la venta.");
+      return;
+    }
     const advance = Number(initialPayment.replace(",", "."));
     if (payLater && (!Number.isFinite(advance) || advance < 0 || advance >= totals.total)) {
       setValidationError("El abono inicial debe ser de $0 o mayor y menor al total de la venta.");
@@ -1858,7 +1869,9 @@ export const PosV2SalesHomePage = () => {
 
     const checkoutPayload = {
       Customer_Id: selectedCustomerId ? Number(selectedCustomerId) : undefined,
-      ...(payLater ? { Status: "PENDIENTE", AmountReceived: advance } : { PaymentMethod: paymentMethod }),
+      ...(payLater
+        ? { Status: "PENDIENTE", AmountReceived: advance }
+        : payments ? { PaymentSplits: payments.payments } : { PaymentMethod: paymentMethod }),
       Total: totals.total,
       Discount: discountValue,
       Tax: Boolean(salesTax && applyTax),
@@ -1883,8 +1896,17 @@ export const PosV2SalesHomePage = () => {
 
     try {
       const tableId = selectedTableId ? Number(selectedTableId) : 0;
+      const saleEndpoint = tableId
+        ? `commands/branch/tables/${tableId}/checkout`
+        : "orders/branch";
+      const endpoint = payments ? `${saleEndpoint}/split-payments` : saleEndpoint;
+      const payload = tableId
+        ? checkoutPayload
+        : { ...checkoutPayload, Status: payLater ? "PENDIENTE" : "ENTREGADO", Details: lineItems };
+      const fingerprint = JSON.stringify({ endpoint, payload, ...(payments && tableId ? {lineItems} : {}) });
 
-      if (tableId) {
+
+      if (tableId && (!payments || saleIdempotencyRef.current?.fingerprint !== fingerprint)) {
         await tableDraftSyncRef.current;
         // Fuerza la última versión del borrador antes de cobrar para evitar carreras entre effects.
         const draftResponse = await fetch(
@@ -1901,13 +1923,6 @@ export const PosV2SalesHomePage = () => {
         }
       }
 
-      const endpoint = tableId
-        ? `commands/branch/tables/${tableId}/checkout`
-        : "orders/branch";
-      const payload = tableId
-        ? checkoutPayload
-        : { ...checkoutPayload, Status: payLater ? "PENDIENTE" : "ENTREGADO", Details: lineItems };
-      const fingerprint = JSON.stringify({ endpoint, payload });
       if (saleIdempotencyRef.current?.fingerprint !== fingerprint) {
         saleIdempotencyRef.current = { fingerprint, key: createIdempotencyKey() };
       }
@@ -1935,11 +1950,18 @@ export const PosV2SalesHomePage = () => {
             "No pudimos registrar la venta en la base de datos.",
         );
       }
+      const operationId = tableId
+        ? responseData?.data?.commandId ?? responseData?.commandId
+        : responseData?.data?.orderId ?? responseData?.orderId;
+      if (payments && !Number(operationId)) {
+        throw new Error("No se pudo confirmar el pago combinado. Vuelve a intentar sin cambiar los importes.");
+      }
       debugLog("Venta registrada correctamente.", responseData);
       saleIdempotencyRef.current = null;
 
       const folio = `RVK-${Date.now().toString().slice(-6)}`;
       const paymentMethodLabel = payLater ? "Cobrar después" :
+        payments ? formatSplitPayments(payments.payments, amount => posMoneyFormatter.format(amount)) :
         PAYMENT_METHOD_OPTIONS.find((option) => option.value === paymentMethod)
           ?.label ?? paymentMethod;
       const printableItems: CompletedSaleLine[] = cartItems.map((item) => ({
@@ -1973,6 +1995,8 @@ export const PosV2SalesHomePage = () => {
         cashierName,
       });
       setCart({});
+      setUseSplitPayments(false);
+      setSplitAmounts({});
       setPayLater(false);
       setInitialPayment("0");
       setCatalogRevision((current) => current + 1);
@@ -2693,7 +2717,7 @@ export const PosV2SalesHomePage = () => {
               aria-label="Selecciona método de pago"
             >
               {PAYMENT_METHOD_OPTIONS.map(({ value, label, Icon }) => {
-                const isActive = paymentMethod === value;
+                const isActive = !useSplitPayments && paymentMethod === value;
                 return (
                   <button
                     key={value}
@@ -2701,14 +2725,61 @@ export const PosV2SalesHomePage = () => {
                     role="radio"
                     aria-checked={isActive}
                     className={isActive ? "is-active" : ""}
-                    onClick={() => setPaymentMethod(value)}
+                    disabled={isCompletingSale}
+                    onClick={() => {
+                      setUseSplitPayments(false);
+                      setPaymentMethod(value);
+                      setValidationError(null);
+                    }}
                   >
                     <Icon size={16} />
                     {label}
                   </button>
                 );
               })}
+              <button
+                type="button"
+                aria-pressed={useSplitPayments}
+                disabled={isCompletingSale}
+                className={useSplitPayments ? "is-active" : ""}
+                onClick={() => {
+                  setUseSplitPayments(current => !current);
+                  setValidationError(null);
+                }}
+              >
+                <FiRepeat size={16} />
+                Combinar pagos
+              </button>
             </div>}
+
+            {!payLater && useSplitPayments && (
+              <fieldset className="pos-v2-sales-home__split-payments" disabled={isCompletingSale}>
+                <legend>Importe por método</legend>
+                {splitPaymentOptions.map(method => (
+                  <label key={method}>
+                    {splitPaymentLabels[method]}
+                    <input
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      maxLength={12}
+                      value={splitAmounts[method] ?? ""}
+                      onChange={event => {
+                        const amount = event.target.value;
+                        setSplitAmounts(current => ({...current, [method]: amount}));
+                        setValidationError(null);
+                      }}
+                    />
+                  </label>
+                ))}
+                <p role="status">
+                  {!splitPreview ? "Introduce importes válidos con hasta dos decimales."
+                    : splitRemaining < 0 ? `Excedente: ${posMoneyFormatter.format(-splitRemaining / 100)}`
+                      : splitRemaining === 0 && splitPreview.payments.length < 2
+                        ? "Asigna parte del total a un segundo método."
+                        : `Por asignar: ${posMoneyFormatter.format(splitRemaining / 100)}`}
+                </p>
+              </fieldset>
+            )}
 
             <label>
               Zona de mesas
