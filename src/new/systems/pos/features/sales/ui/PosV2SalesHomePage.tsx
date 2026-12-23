@@ -1,3 +1,6 @@
+import {formatSplitPayments, parseSplitPayments, splitPaymentLabels, splitPaymentOptions, type SplitAmounts} from "./splitPayments";
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+
 import {authenticatedFetch as fetch} from '../../../../../core/api/sessionFetch';
 import { shareSaleTicket, type CompletedSale, type CompletedSaleLine } from "./saleTicket";
 import {isVariantAvailableForSale} from "../model/variantAvailability";
@@ -58,6 +61,7 @@ type SaleItemVm = {
   id: number;
   name: string;
   price: number;
+  originalPrice?: number;
   stock: number | null;
   categoryId: number | null;
   category: string;
@@ -100,6 +104,7 @@ type PaymentMethod =
 type MobileStep = "catalog" | "cart" | "checkout";
 type SaleLimitDetails = {
   limit?: number;
+  totalOrders?: number;
   totalOrdersThisMonth?: number;
 };
 
@@ -116,7 +121,7 @@ type SaleMutationResponse = {
 
 type PlanUpgradePromptState = {
   limit: number;
-  totalOrdersThisMonth: number | null;
+  totalOrders: number | null;
   message: string;
 };
 
@@ -333,6 +338,8 @@ export const PosV2SalesHomePage = () => {
   const [fixedDiscount, setFixedDiscount] = useState("0");
   const discountSourceRef = useRef<"percent" | "fixed">("percent");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("EFECTIVO");
+  const [useSplitPayments, setUseSplitPayments] = useState(false);
+  const [splitAmounts, setSplitAmounts] = useState<SplitAmounts>({});
   const [payLater, setPayLater] = useState(false);
   const [initialPayment, setInitialPayment] = useState("0");
   const [ticket, setTicket] = useState<string | null>(null);
@@ -359,6 +366,8 @@ export const PosV2SalesHomePage = () => {
   useEffect(()=>onPosBranchUpdated(branch=>{
     setTableBranchId(branch.id);setTableZones([]);setTables([]);setTablesByZone({});
     setSelectedTableZoneId('');setSelectedTableId('');
+    productSelectionContextRef.current += 1;
+    setVariantSelection(null);setVariantModalError(null);setExtrasCache({});
   }),[]);
   const [completedSale, setCompletedSale] = useState<CompletedSale | null>(
     null,
@@ -416,6 +425,7 @@ export const PosV2SalesHomePage = () => {
   const [variantModalError, setVariantModalError] = useState<string | null>(
     null,
   );
+  const productSelectionContextRef = useRef(0);
   const activeTableDraftRef = useRef("");
   const loadingTableDraftRef = useRef(false);
   const skippingDraftSyncRef = useRef(false);
@@ -432,6 +442,7 @@ export const PosV2SalesHomePage = () => {
     id: number;
     name: string;
     price: number;
+    promotionPrice?: number | null;
     stock: number | null;
     categoryId: number | null;
     categoryName: string | null;
@@ -450,7 +461,8 @@ export const PosV2SalesHomePage = () => {
   }): SaleItemVm => ({
     id: item.id,
     name: item.name,
-    price: item.price,
+    price: item.promotionPrice ?? item.price,
+    originalPrice: item.promotionPrice ? item.price : undefined,
     stock: item.stock,
     categoryId: item.categoryId,
     category: item.categoryName?.trim() || "General",
@@ -517,23 +529,23 @@ export const PosV2SalesHomePage = () => {
 
   const openPlanUpgradePrompt = (responseData: SaleMutationResponse | null) => {
     const rawLimit = Number(responseData?.details?.limit);
-    const rawTotalOrders = Number(responseData?.details?.totalOrdersThisMonth);
+    const rawTotalOrders = Number(responseData?.details?.totalOrders ?? responseData?.details?.totalOrdersThisMonth);
     const limit =
       Number.isFinite(rawLimit) && rawLimit > 0
         ? rawLimit
         : FREE_PLAN_SALES_LIMIT;
-    const totalOrdersThisMonth =
+    const totalOrders =
       Number.isFinite(rawTotalOrders) && rawTotalOrders >= 0
         ? rawTotalOrders
         : null;
     const message =
       responseData?.message?.trim() ||
-      `Tu plan gratuito permite hasta ${limit} ventas al mes. Actualiza tu plan para seguir registrando ventas.`;
+      `Tu plan gratuito permite hasta ${limit} ventas en total. Actualiza tu plan para seguir registrando ventas.`;
 
     setValidationError(null);
     setPlanUpgradePrompt({
       limit,
-      totalOrdersThisMonth,
+      totalOrders,
       message,
     });
     setMobileStep("checkout");
@@ -544,7 +556,7 @@ export const PosV2SalesHomePage = () => {
     setSalesPlanUnlockModal({
       title: "Activa START",
       message:
-        "Completa el pago para activar tu plan y seguir registrando ventas este mes.",
+        "Completa el pago para activar tu plan y seguir registrando ventas.",
       buttonText: "Continuar al pago",
       unlockFeature: "Pos",
     });
@@ -1317,6 +1329,8 @@ export const PosV2SalesHomePage = () => {
 
     return { subtotal, discount, taxableBase, taxAmount, total, items };
   }, [applyTax, cartItems, discountPercent, fixedDiscount, salesTax]);
+  const splitPreview = useSplitPayments ? parseSplitPayments(splitAmounts) : null;
+  const splitRemaining = Math.round(totals.total * 100) - (splitPreview?.cents ?? 0);
 
   const formatDiscountInput = (value: number): string =>
     String(Number(value.toFixed(2)));
@@ -1372,7 +1386,7 @@ export const PosV2SalesHomePage = () => {
 
     const { token } = getCurrentSession();
     if (!token) {
-      return null;
+      throw new Error("Inicia sesión nuevamente para consultar las opciones del producto.");
     }
 
     try {
@@ -1387,7 +1401,7 @@ export const PosV2SalesHomePage = () => {
         throw new Error("No se pudieron cargar extras.");
       }
 
-      const data = (await response.json().catch(() => null)) as {
+      const data = (await response.json()) as {
         COLOR?: unknown;
         TALLA?: unknown;
       } | null;
@@ -1425,8 +1439,7 @@ export const PosV2SalesHomePage = () => {
       setExtrasCache((current) => ({ ...current, [productId]: sanitized }));
       return sanitized;
     } catch {
-      setExtrasCache((current) => ({ ...current, [productId]: null }));
-      return null;
+      throw new Error("No se pudieron cargar las tallas del producto. Inténtalo nuevamente.");
     }
   };
 
@@ -1435,7 +1448,7 @@ export const PosV2SalesHomePage = () => {
   ): Promise<SaleVariantVm[]> => {
     const { token } = getCurrentSession();
     if (!token) {
-      return product.variants;
+      throw new Error("Inicia sesión nuevamente para consultar las opciones del producto.");
     }
 
     try {
@@ -1450,7 +1463,7 @@ export const PosV2SalesHomePage = () => {
         throw new Error("No se pudieron cargar variantes.");
       }
 
-      const payload = (await response.json().catch(() => [])) as
+      const payload = (await response.json()) as
         | VariantApiResponse[]
         | { data?: VariantApiResponse[] }
         | null;
@@ -1459,8 +1472,8 @@ export const PosV2SalesHomePage = () => {
         .filter(isVariantAvailableForSale)
         .map((variant) => ({
             id:
-              typeof variant.Id === "number" && Number.isFinite(variant.Id)
-                ? variant.Id
+              Number.isSafeInteger(Number(variant.Id)) && Number(variant.Id) > 0
+                ? Number(variant.Id)
                 : null,
             description: (variant.Description ?? "").trim() || "Variante",
             color: variant.Color?.trim() || null,
@@ -1482,7 +1495,7 @@ export const PosV2SalesHomePage = () => {
 
       return normalized;
     } catch {
-      return [];
+      throw new Error("No se pudieron cargar las variantes del producto. Inténtalo nuevamente.");
     }
   };
 
@@ -1557,69 +1570,76 @@ export const PosV2SalesHomePage = () => {
   };
 
   const addToCart = async (product: SaleItemVm) => {
-    const variants = await loadProductVariants(product);
-    const extras = await loadProductExtras(product.id);
-    const hasExtraSize = (extras?.TALLA.length ?? 0) > 0;
-    const hasBaseStock = product.stock === null || product.stock > 0;
-    const hasVariants = variants.length > 0;
+    const selectionContext = productSelectionContextRef.current;
+    try {
+      const variants = await loadProductVariants(product);
+      const extras = await loadProductExtras(product.id);
+      if (selectionContext !== productSelectionContextRef.current) return;
+      const hasExtraSize = (extras?.TALLA.length ?? 0) > 0;
+      const hasBaseStock = product.stock === null || product.stock > 0;
+      const hasVariants = variants.length > 0;
 
-    if (!hasVariants && !hasExtraSize) {
-      if (!hasBaseStock) {
-        setValidationError("Este producto no tiene stock disponible.");
+      if (!hasVariants && !hasExtraSize) {
+        if (!hasBaseStock) {
+          setValidationError("Este producto no tiene stock disponible.");
+          return;
+        }
+        addToCartEntry(product, null);
         return;
       }
-      addToCartEntry(product, null);
-      return;
-    }
 
-    const availableVariants = variants.filter(
-      (variant) =>
-        (variant.stock === null || variant.stock > 0) && variant.id !== null,
-    );
-    if (!availableVariants.length && !hasBaseStock) {
-      setValidationError(
-        "Este producto no tiene stock disponible ni en base ni en variantes.",
+      const availableVariants = variants.filter(
+        (variant) =>
+          (variant.stock === null || variant.stock > 0) && variant.id !== null,
       );
-      return;
-    }
+      if (!availableVariants.length && !hasBaseStock) {
+        setValidationError(
+          "Este producto no tiene stock disponible ni en base ni en variantes.",
+        );
+        return;
+      }
 
-    const modalVariants = hasBaseStock
-      ? [
-          {
-            id: null,
-            description: product.name,
-            color: product.color ?? null,
-            size: null,
-            price: product.price,
-            stock: product.stock,
-          },
-          ...availableVariants,
-        ]
-      : availableVariants;
+      const modalVariants = hasBaseStock
+        ? [
+            {
+              id: null,
+              description: product.name,
+              color: product.color ?? null,
+              size: null,
+              price: product.price,
+              stock: product.stock,
+            },
+            ...availableVariants,
+          ]
+        : availableVariants;
 
-    if (modalVariants.length === 1 && !hasExtraSize) {
-      addToCartEntry(
+      if (modalVariants.length === 1 && !hasExtraSize) {
+        addToCartEntry(
+          product,
+          modalVariants[0].id === null ? null : modalVariants[0],
+        );
+        return;
+      }
+
+      setVariantSelection({
         product,
-        modalVariants[0].id === null ? null : modalVariants[0],
-      );
-      return;
+        variants: modalVariants,
+        extras,
+        selectedVariantKeys: [],
+        selectedSizeId: null,
+        quantities: modalVariants.reduce<Record<string, number>>(
+          (accumulator, variant) => {
+            accumulator[toCartKey(product.id, variant.id)] = 1;
+            return accumulator;
+          },
+          {},
+        ),
+      });
+      setVariantModalError(null);
+    } catch (error) {
+      if (selectionContext !== productSelectionContextRef.current) return;
+      setValidationError(error instanceof Error ? error.message : "No se pudieron consultar las opciones del producto. Inténtalo nuevamente.");
     }
-
-    setVariantSelection({
-      product,
-      variants: modalVariants,
-      extras,
-      selectedVariantKeys: [],
-      selectedSizeId: null,
-      quantities: modalVariants.reduce<Record<string, number>>(
-        (accumulator, variant) => {
-          accumulator[toCartKey(product.id, variant.id)] = 1;
-          return accumulator;
-        },
-        {},
-      ),
-    });
-    setVariantModalError(null);
   };
 
   const setQuantity = (cartKey: string, quantity: number) => {
@@ -1815,6 +1835,12 @@ export const PosV2SalesHomePage = () => {
       setValidationError("Para cobrar después, selecciona un cliente y retira la mesa activa.");
       return;
     }
+    const payments = !payLater && useSplitPayments ? splitPreview : undefined;
+    if (!payLater && useSplitPayments && (!payments || payments.payments.length < 2
+      || payments.cents !== Math.round(totals.total * 100))) {
+      setValidationError("Combina al menos dos métodos y asigna el total exacto de la venta.");
+      return;
+    }
     const advance = Number(initialPayment.replace(",", "."));
     if (payLater && (!Number.isFinite(advance) || advance < 0 || advance >= totals.total)) {
       setValidationError("El abono inicial debe ser de $0 o mayor y menor al total de la venta.");
@@ -1843,7 +1869,9 @@ export const PosV2SalesHomePage = () => {
 
     const checkoutPayload = {
       Customer_Id: selectedCustomerId ? Number(selectedCustomerId) : undefined,
-      ...(payLater ? { Status: "PENDIENTE", AmountReceived: advance } : { PaymentMethod: paymentMethod }),
+      ...(payLater
+        ? { Status: "PENDIENTE", AmountReceived: advance }
+        : payments ? { PaymentSplits: payments.payments } : { PaymentMethod: paymentMethod }),
       Total: totals.total,
       Discount: discountValue,
       Tax: Boolean(salesTax && applyTax),
@@ -1868,8 +1896,17 @@ export const PosV2SalesHomePage = () => {
 
     try {
       const tableId = selectedTableId ? Number(selectedTableId) : 0;
+      const saleEndpoint = tableId
+        ? `commands/branch/tables/${tableId}/checkout`
+        : "orders/branch";
+      const endpoint = payments ? `${saleEndpoint}/split-payments` : saleEndpoint;
+      const payload = tableId
+        ? checkoutPayload
+        : { ...checkoutPayload, Status: payLater ? "PENDIENTE" : "ENTREGADO", Details: lineItems };
+      const fingerprint = JSON.stringify({ endpoint, payload, ...(payments && tableId ? {lineItems} : {}) });
 
-      if (tableId) {
+
+      if (tableId && (!payments || saleIdempotencyRef.current?.fingerprint !== fingerprint)) {
         await tableDraftSyncRef.current;
         // Fuerza la última versión del borrador antes de cobrar para evitar carreras entre effects.
         const draftResponse = await fetch(
@@ -1886,13 +1923,6 @@ export const PosV2SalesHomePage = () => {
         }
       }
 
-      const endpoint = tableId
-        ? `commands/branch/tables/${tableId}/checkout`
-        : "orders/branch";
-      const payload = tableId
-        ? checkoutPayload
-        : { ...checkoutPayload, Status: payLater ? "PENDIENTE" : "ENTREGADO", Details: lineItems };
-      const fingerprint = JSON.stringify({ endpoint, payload });
       if (saleIdempotencyRef.current?.fingerprint !== fingerprint) {
         saleIdempotencyRef.current = { fingerprint, key: createIdempotencyKey() };
       }
@@ -1920,11 +1950,18 @@ export const PosV2SalesHomePage = () => {
             "No pudimos registrar la venta en la base de datos.",
         );
       }
+      const operationId = tableId
+        ? responseData?.data?.commandId ?? responseData?.commandId
+        : responseData?.data?.orderId ?? responseData?.orderId;
+      if (payments && !Number(operationId)) {
+        throw new Error("No se pudo confirmar el pago combinado. Vuelve a intentar sin cambiar los importes.");
+      }
       debugLog("Venta registrada correctamente.", responseData);
       saleIdempotencyRef.current = null;
 
       const folio = `RVK-${Date.now().toString().slice(-6)}`;
       const paymentMethodLabel = payLater ? "Cobrar después" :
+        payments ? formatSplitPayments(payments.payments, amount => posMoneyFormatter.format(amount)) :
         PAYMENT_METHOD_OPTIONS.find((option) => option.value === paymentMethod)
           ?.label ?? paymentMethod;
       const printableItems: CompletedSaleLine[] = cartItems.map((item) => ({
@@ -1958,6 +1995,8 @@ export const PosV2SalesHomePage = () => {
         cashierName,
       });
       setCart({});
+      setUseSplitPayments(false);
+      setSplitAmounts({});
       setPayLater(false);
       setInitialPayment("0");
       setCatalogRevision((current) => current + 1);
@@ -2262,6 +2301,8 @@ export const PosV2SalesHomePage = () => {
     );
   };
 
+  const hasSelectableVariants = variantSelection?.variants.some(variant => variant.id !== null) ?? false;
+
   return (
     <PosV2Shell title="Ravekh">
       <section className="pos-v2-sales-home pos-v2-sales-layout">
@@ -2357,16 +2398,26 @@ export const PosV2SalesHomePage = () => {
             })}
           </div>
 
-          {loadingProducts ? (
-            <p className="pos-v2-sales-home__empty">Cargando productos…</p>
-          ) : null}
-
-          {productsError ? (
+{productsError ? (
             <p className="pos-v2-sales-home__error">{productsError}</p>
           ) : null}
           <div
             className={`pos-v2-sales-home__products ${isGrid ? "is-grid" : "is-list"}`}
           >
+            {loadingProducts && filteredProducts.length === 0 ? Array.from({length: 8}, (_, index) => (
+              <article key={index} className={`pos-v2-sales-home__product-card pos-v2-sales-home__product-skeleton ${!isGrid ? "is-list-item" : ""}`} aria-label="Cargando productos" aria-busy="true">
+                <div className="pos-v2-sales-home__product-image-placeholder" aria-hidden="true" />
+                <div className="pos-v2-sales-home__product-content" aria-hidden="true">
+                  <p className="pos-v2-sales-home__product-category"><span className="pos-v2-sales-home__skeleton-text">Categoría</span></p>
+                  <h3><span className="pos-v2-sales-home__skeleton-text">Nombre del producto</span></h3>
+                  <small><span className="pos-v2-sales-home__skeleton-text">Disponibles</span></small>
+                </div>
+                <div className="pos-v2-sales-home__product-side" aria-hidden="true">
+                  <strong><span className="pos-v2-sales-home__skeleton-text">$000.00</span></strong>
+                  <button type="button" disabled tabIndex={-1}><span className="pos-v2-sales-home__skeleton-text">Agregar</span></button>
+                </div>
+              </article>
+            )) : null}
             {filteredProducts.map((product) => {
               const sellableVariants = product.variants.filter(
                 (variant) => variant.stock === null || variant.stock > 0,
@@ -2419,6 +2470,7 @@ export const PosV2SalesHomePage = () => {
                     ) : null}
                   </div>
                   <div className="pos-v2-sales-home__product-side">
+                    {product.originalPrice !== undefined ? <del className="pos-v2-sales-home__original-price">{posMoneyFormatter.format(product.originalPrice)}</del> : null}
                     <strong>{posMoneyFormatter.format(product.price)}</strong>
                     <button
                       type="button"
@@ -2665,7 +2717,7 @@ export const PosV2SalesHomePage = () => {
               aria-label="Selecciona método de pago"
             >
               {PAYMENT_METHOD_OPTIONS.map(({ value, label, Icon }) => {
-                const isActive = paymentMethod === value;
+                const isActive = !useSplitPayments && paymentMethod === value;
                 return (
                   <button
                     key={value}
@@ -2673,14 +2725,61 @@ export const PosV2SalesHomePage = () => {
                     role="radio"
                     aria-checked={isActive}
                     className={isActive ? "is-active" : ""}
-                    onClick={() => setPaymentMethod(value)}
+                    disabled={isCompletingSale}
+                    onClick={() => {
+                      setUseSplitPayments(false);
+                      setPaymentMethod(value);
+                      setValidationError(null);
+                    }}
                   >
                     <Icon size={16} />
                     {label}
                   </button>
                 );
               })}
+              <button
+                type="button"
+                aria-pressed={useSplitPayments}
+                disabled={isCompletingSale}
+                className={useSplitPayments ? "is-active" : ""}
+                onClick={() => {
+                  setUseSplitPayments(current => !current);
+                  setValidationError(null);
+                }}
+              >
+                <FiRepeat size={16} />
+                Combinar pagos
+              </button>
             </div>}
+
+            {!payLater && useSplitPayments && (
+              <fieldset className="pos-v2-sales-home__split-payments" disabled={isCompletingSale}>
+                <legend>Importe por método</legend>
+                {splitPaymentOptions.map(method => (
+                  <label key={method}>
+                    {splitPaymentLabels[method]}
+                    <input
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      maxLength={12}
+                      value={splitAmounts[method] ?? ""}
+                      onChange={event => {
+                        const amount = event.target.value;
+                        setSplitAmounts(current => ({...current, [method]: amount}));
+                        setValidationError(null);
+                      }}
+                    />
+                  </label>
+                ))}
+                <p role="status">
+                  {!splitPreview ? "Introduce importes válidos con hasta dos decimales."
+                    : splitRemaining < 0 ? `Excedente: ${posMoneyFormatter.format(-splitRemaining / 100)}`
+                      : splitRemaining === 0 && splitPreview.payments.length < 2
+                        ? "Asigna parte del total a un segundo método."
+                        : `Por asignar: ${posMoneyFormatter.format(splitRemaining / 100)}`}
+                </p>
+              </fieldset>
+            )}
 
             <label>
               Zona de mesas
@@ -2941,7 +3040,7 @@ export const PosV2SalesHomePage = () => {
           className="pos-v2-sales-home__variant-modal"
           role="dialog"
           aria-modal="true"
-          aria-label="Seleccionar variante"
+          aria-label={hasSelectableVariants ? "Seleccionar variante" : "Seleccionar talla"}
           onClick={() => setVariantSelection(null)}
         >
           <article
@@ -2951,14 +3050,15 @@ export const PosV2SalesHomePage = () => {
             <header>
               <h3>{variantSelection.product.name}</h3>
               <p>
-                Selecciona variante y extras para enviar la venta con el detalle
-                correcto.
+                {hasSelectableVariants
+                  ? "Selecciona la presentación y cantidad que deseas agregar."
+                  : "Selecciona la talla y cantidad que deseas agregar."}
               </p>
             </header>
 
             <div className="pos-v2-sales-home__variant-summary">
               <span>
-                {variantSelection.variants.length} opciones de variante
+                {hasSelectableVariants ? `${variantSelection.variants.length} opciones de presentación` : "Producto con tallas"}
               </span>
               <span>El color se toma del producto/variante</span>
               <span>
@@ -3000,12 +3100,12 @@ export const PosV2SalesHomePage = () => {
             ) : null}
 
             <p className="pos-v2-sales-home__variant-section-label">
-              Variantes disponibles
+              {hasSelectableVariants ? "Variantes disponibles" : "Producto"}
             </p>
             <div
               className="pos-v2-sales-home__variant-options"
               role="radiogroup"
-              aria-label="Variantes disponibles"
+              aria-label={hasSelectableVariants ? "Variantes disponibles" : "Producto"}
             >
               {variantSelection.variants.length > 0 ? (
                 variantSelection.variants.map((variant) => {
@@ -3038,7 +3138,7 @@ export const PosV2SalesHomePage = () => {
                         onChange={() => {
                           toggleVariantSelection(optionKey);
                         }}
-                        aria-label={`Seleccionar variante ${variant.description || "Variante"}`}
+                        aria-label={`Seleccionar ${variant.id === null ? "producto" : "variante"} ${variant.description || variantSelection.product.name}`}
                       />
                       <button
                         type="button"
@@ -3201,14 +3301,7 @@ export const PosV2SalesHomePage = () => {
           aria-label="Barra de mesas"
         >
           {loadingTables ? (
-            <div
-              className="pos-v2-sales-home__tables-skeleton"
-              aria-hidden="true"
-            >
-              {Array.from({ length: 4 }).map((_, index) => (
-                <span key={`tables-skeleton-${index}`} />
-              ))}
-            </div>
+            <SkeletonRows count={4} label="Cargando mesas"><button type="button" disabled><SkeletonText /></button></SkeletonRows>
           ) : (
             <>
               <button
@@ -3275,14 +3368,7 @@ export const PosV2SalesHomePage = () => {
 
             <div className="pos-v2-sales-home__tables-modal-grid">
               {loadingTables ? (
-                <div
-                  className="pos-v2-sales-home__tables-skeleton"
-                  aria-hidden="true"
-                >
-                  {Array.from({ length: 6 }).map((_, index) => (
-                    <span key={`modal-table-skeleton-${index}`} />
-                  ))}
-                </div>
+                <SkeletonRows count={6} label="Cargando mesas"><button type="button" disabled><SkeletonText /></button></SkeletonRows>
               ) : (
                 visibleTables.map((table) => {
                   const isActive = String(table.id) === selectedTableId;
@@ -3354,7 +3440,7 @@ export const PosV2SalesHomePage = () => {
               <article>
                 <span>Ventas usadas</span>
                 <strong>
-                  {planUpgradePrompt.totalOrdersThisMonth ??
+                  {planUpgradePrompt.totalOrders ??
                     planUpgradePrompt.limit}
                   /{planUpgradePrompt.limit}
                 </strong>

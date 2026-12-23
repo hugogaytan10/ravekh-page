@@ -21,6 +21,7 @@ export class OnlineOrder {
     public readonly phoneNumber: string = "",
     public readonly items: OnlineOrderItem[] = [],
     public readonly deliveryMethod: string = "",
+    public readonly shippingCost: number = 0,
   ) {}
 
   isPending(): boolean {

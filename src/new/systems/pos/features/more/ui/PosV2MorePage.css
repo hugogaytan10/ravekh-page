@@ -1217,7 +1217,7 @@ details[open] > .pos-v2-more__collapse-title > svg {
 .pos-v2-more__catalog-status.is-warning { border-color: #fde68a; background: #fffbeb; color: #92400e; }
 .pos-v2-more__module-row { display: flex; align-items: center; min-width: 0; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff; }
 .pos-v2-more .pos-v2-more__module-link { display: flex; flex: 1; align-items: center; gap: 0.75rem; min-width: 0; min-height: 56px; padding: 0.75rem; border: 0; background: transparent; color: #0f172a; text-align: left; font-weight: 700; }
-.pos-v2-more__module-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: 0 0 auto; border-radius: 12px; background: #ede9fe; color: #6d01d1; }
+.pos-v2-more__module-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: 0 0 auto; border-radius: 12px; background: var(--pos-v2-background); color: var(--pos-v2-text); }
 .pos-v2-more__module-chevron { margin-left: auto; color: #64748b; }
 
 :root[data-theme="dark"] .pos-v2-more__branch-switcher,

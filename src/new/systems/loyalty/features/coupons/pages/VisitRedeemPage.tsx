@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useCouponsTheme } from "../interface/useCouponsTheme";
@@ -128,7 +129,7 @@ const VisitRedeemPage: React.FC = () => {
             >
               <p className="text-base font-extrabold">Inicia sesión para continuar</p>
               <p className="text-sm" style={{ color: theme.textMuted }}>
-                Necesitamos tu cuenta para registrar la visita. Luego podrás ver tus coupons aquí mismo.
+                Necesitamos tu cuenta para registrar la visita. Luego podrás ver tus cupones aquí mismo.
               </p>
               <div className="mt-4 flex flex-col gap-3">
                 <button
@@ -171,7 +172,7 @@ const VisitRedeemPage: React.FC = () => {
               </div>
               <p className="mt-4 text-xl font-extrabold">
                 {status === "loading"
-                  ? "Registrando visita..."
+                  ? <LoadingSkeleton variant="inline" label="Registrando visita..." />
                   : status === "success"
                   ? "Visita registrada"
                   : status === "error"
@@ -195,7 +196,7 @@ const VisitRedeemPage: React.FC = () => {
                       style={{ backgroundColor: theme.accent, color: theme.textPrimary }}
                       onClick={() => navigate("/coupons/my-coupons")}
                     >
-                      Ver mis coupons
+                      Ver mis cupones
                     </button>
                   ) : null}
                 </div>
@@ -219,7 +220,7 @@ const VisitRedeemPage: React.FC = () => {
                 style={{ borderColor: theme.border, backgroundColor: theme.surfaceElevated, color: theme.textPrimary }}
                 onClick={() => navigate("/coupons/my-coupons")}
               >
-                Ver mis coupons
+                Ver mis cupones
               </button>
             </div>
           ) : null}

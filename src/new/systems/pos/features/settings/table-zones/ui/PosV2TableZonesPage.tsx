@@ -1,3 +1,5 @@
+import {SkeletonRows, SkeletonText} from '../../../../../../core/ui/LayoutSkeleton';
+import {LoadingSkeleton} from "../../../../../../core/ui/LoadingSkeleton";
 import {authenticatedFetch as fetch} from '../../../../../../core/api/sessionFetch';
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -630,7 +632,29 @@ export const PosV2TableZonesPage = () => {
           </header>
           <ul>
             {loadingZones ? (
-              <li className="is-skeleton" aria-hidden="true"><span /><span /><span /></li>
+              <SkeletonRows count={3} label="Cargando zonas">
+                  <li>
+                    <div>
+                      <strong>
+                        <SkeletonText />
+                      </strong>
+                      <span>
+                        <SkeletonText />
+                      </span>
+                    </div>
+                    <div className="pos-v2-table-zones__actions">
+                      <button className="is-secondary-chip" type="button" disabled tabIndex={-1}>
+                        <SkeletonText />
+                      </button>
+                      <button className="is-secondary-chip" type="button" disabled tabIndex={-1}>
+                        <SkeletonText />
+                      </button>
+                      <button className="is-danger" type="button" disabled tabIndex={-1}>
+                        <SkeletonText />
+                      </button>
+                    </div>
+                  </li>
+                </SkeletonRows>
             ) : null}
             {!loadingZones && filteredZones.length === 0 ? <li className="is-empty">Sin zonas registradas.</li> : filteredZones.map((zone) => (
               <li key={zone.id} className={selectedZoneId === String(zone.id) ? "is-editing" : ""}>
@@ -675,7 +699,26 @@ export const PosV2TableZonesPage = () => {
           </header>
 
           <ul>
-            {loadingTables ? <li className="is-skeleton" aria-hidden="true"><span /><span /><span /></li> : null}
+            {loadingTables ? <SkeletonRows count={3} label="Cargando mesas">
+                <li>
+                  <div>
+                    <strong>
+                      <SkeletonText />
+                    </strong>
+                    <span>
+                      <SkeletonText />
+                    </span>
+                  </div>
+                  <div className="pos-v2-table-zones__actions">
+                    <button className="is-secondary" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                    <button className="is-danger" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                  </div>
+                </li>
+              </SkeletonRows> : null}
             {!loadingTables && filteredTables.length === 0 ? <li className="is-empty">Sin mesas para la zona seleccionada.</li> : filteredTables.map((table) => (
               <li key={table.id} className={tableEditId === table.id ? "is-editing" : ""}>
                 <div>
@@ -715,7 +758,7 @@ export const PosV2TableZonesPage = () => {
               </label>
               <div className="pos-v2-table-zones__modal-actions">
                 <button type="button" className="is-secondary-chip" onClick={() => setIsZoneModalOpen(false)}>Cancelar</button>
-                <button type="submit" disabled={saving || checkingPlanAccess || !hasSession}>{saving ? "Guardando..." : checkingPlanAccess ? "Validando plan..." : "Guardar zona"}</button>
+                <button type="submit" disabled={saving || checkingPlanAccess || !hasSession}>{saving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : checkingPlanAccess ? <LoadingSkeleton variant="inline" label="Validando plan..." /> : "Guardar zona"}</button>
               </div>
             </form>
           </section>
@@ -736,7 +779,7 @@ export const PosV2TableZonesPage = () => {
               </label>
               <div className="pos-v2-table-zones__modal-actions">
                 <button type="button" className="is-secondary-chip" onClick={() => setIsQuickModalOpen(false)}>Cancelar</button>
-                <button type="submit" disabled={saving || checkingPlanAccess || !hasSession}>{saving ? "Creando..." : checkingPlanAccess ? "Validando plan..." : "Crear zona con mesas"}</button>
+                <button type="submit" disabled={saving || checkingPlanAccess || !hasSession}>{saving ? "Creando..." : checkingPlanAccess ? <LoadingSkeleton variant="inline" label="Validando plan..." /> : "Crear zona con mesas"}</button>
               </div>
             </form>
           </section>
@@ -764,7 +807,7 @@ export const PosV2TableZonesPage = () => {
               </label>
               <div className="pos-v2-table-zones__modal-actions">
                 <button type="button" className="is-secondary-chip" onClick={() => setIsTableModalOpen(false)}>Cancelar</button>
-                <button type="submit" disabled={saving || checkingPlanAccess || !hasSession}>{saving ? "Guardando..." : checkingPlanAccess ? "Validando plan..." : "Guardar mesa"}</button>
+                <button type="submit" disabled={saving || checkingPlanAccess || !hasSession}>{saving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : checkingPlanAccess ? <LoadingSkeleton variant="inline" label="Validando plan..." /> : "Guardar mesa"}</button>
               </div>
             </form>
           </section>
@@ -780,7 +823,7 @@ export const PosV2TableZonesPage = () => {
               <div className="pos-v2-table-zones__modal-actions">
                 <button type="button" className="is-secondary-chip" onClick={() => setDeleteTarget(null)}>Cancelar</button>
                 <button type="button" className="is-danger" onClick={handleConfirmDelete} disabled={saving || checkingPlanAccess}>
-                  {saving ? "Eliminando..." : checkingPlanAccess ? "Validando plan..." : "Sí, eliminar"}
+                  {saving ? <LoadingSkeleton variant="inline" label="Eliminando..." /> : checkingPlanAccess ? <LoadingSkeleton variant="inline" label="Validando plan..." /> : "Sí, eliminar"}
                 </button>
               </div>
             </article>

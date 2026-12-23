@@ -1,3 +1,5 @@
+import {SkeletonRows} from '../../../../../core/ui/LayoutSkeleton';
+
 import { useEffect, useState } from "react";
 import { FetchHttpClient } from "../../../../../core/api/FetchHttpClient";
 import { PosBranchApi } from "../../../shared/api/PosBranchApi";
@@ -68,7 +70,7 @@ export const CouponBranchScope = ({
         <div>
           {error ? <p role="alert">{error}</p> : null}
           {loading ? (
-            <p role="status">Cargando sucursales…</p>
+            <SkeletonRows count={3} label="Cargando sucursales"><label><input type="checkbox" disabled aria-hidden="true" /></label></SkeletonRows>
           ) : !error && !options.length ? (
             <p>No hay sucursales disponibles.</p>
           ) : null}

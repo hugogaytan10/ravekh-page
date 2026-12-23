@@ -17,7 +17,7 @@ import "./MainCatalogPage.css";
 // importacion del video de demostracion
 import demoVideo from "../../../assets/recorrido-catalogo.mp4";
 const MAIN_SALES_PATH = "/MainSales";
-const DEMO_CATALOG_PATH = "/v2/catalogo/1";
+const DEMO_CATALOG_PATH = "/catalogo/1";
 const WHATSAPP_URL = "https://wa.me/524451113370?text=Hola%20Ravekh%2C%20quiero%20informaci%C3%B3n%20sobre%20el%20cat%C3%A1logo%20digital";
 
 type FeatureItem = {

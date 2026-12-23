@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import cuponsito from "../assets/cuponsito.png";
@@ -59,7 +60,7 @@ const ScanPage: React.FC = () => {
         setCouponsError("");
       } catch (error) {
         const message =
-          error instanceof Error ? error.message : "No se pudieron cargar los coupons.";
+          error instanceof Error ? error.message : "No se pudieron cargar los cupones.";
         setCouponsError(message);
       } finally {
         setIsLoadingCoupons(false);
@@ -365,7 +366,7 @@ const ScanPage: React.FC = () => {
             <p className="text-base font-extrabold">Datos del cupón</p>
             <div className="mt-3 space-y-2 text-sm font-semibold">
               {isLoadingCoupons ? (
-                <p style={{ color: theme.textMuted }}>Cargando coupons...</p>
+                <p style={{ color: theme.textMuted }}><LoadingSkeleton variant="inline" label="Cargando cupones..." /></p>
               ) : null}
             </div>
           </section>

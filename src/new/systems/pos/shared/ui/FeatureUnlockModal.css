@@ -433,3 +433,5 @@
   .pos-feature-unlock__plan-heading p { max-width: none; }
   .pos-feature-unlock__plan-highlights { min-height: 0; gap: 9px; }
 }
+
+.pos-feature-unlock__capacity-option{display:block;width:100%;padding:16px;margin:10px 0;border-radius:12px;text-align:left;font-weight:600}

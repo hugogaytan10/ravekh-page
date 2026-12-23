@@ -1,3 +1,5 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+
 import { useEffect, useMemo, useState } from "react";
 import { ModernSystemsFactory } from "../../../../../index";
 import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
@@ -47,7 +49,7 @@ export const PosHealthV2Screen = () => {
 
   return (
     <PosV2Shell title="Health" subtitle="Monitoreo técnico del POS v2">
-      {loading ? <p>Cargando health…</p> : null}
+      {loading ? <SkeletonRows count={1} label="Cargando health…"><ul><li><SkeletonText /></li><li><SkeletonText /></li><li><SkeletonText /></li></ul></SkeletonRows> : null}
       {error ? <p role="alert">{error}</p> : null}
       {health ? (
         <ul>

@@ -2122,3 +2122,36 @@ button.is-active{
 .pos-v2-sales-home .pos-v2-sales-home__continue:disabled,:root[data-theme="dark"] .pos-v2-sales-home__continue:disabled,:root[data-theme="dark"] .pos-v2-sales-home__complete:disabled{background:var(--pos-v2-surface-alt);color:var(--pos-v2-text-muted);border:1px solid var(--pos-v2-border);opacity:1;filter:none;cursor:not-allowed}
 
 .pos-v2-sales-home__variant-option input:focus-visible + button { outline: 2px solid var(--pos-v2-accent); outline-offset: 1px; }
+
+.pos-v2-sales-home__original-price { color: #64748b; font-size: .78rem; }
+
+/* Keep loading cards in the real responsive grid/list, with the same element sizes. */
+.pos-v2-sales-home__skeleton-text {
+  color: transparent;
+  background: var(--pos-border, #d9dce3);
+  border-radius: 4px;
+  user-select: none;
+}
+.pos-v2-sales-home__product-skeleton {
+  pointer-events: none;
+}
+
+.pos-v2-sales-home__split-payments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+}
+
+.pos-v2-sales-home__split-payments p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.pos-v2-sales-home__split-payments input {
+  width: 100%;
+}

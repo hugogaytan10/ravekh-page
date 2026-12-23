@@ -1,3 +1,5 @@
+import {SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {mexicoReportDate, useDayOnlyReports} from "../../../shared/hooks/useDayOnlyReports";
 import { posMoneyFormatter as moneyFormatter } from "../../../shared/config/posCurrency";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -521,7 +523,7 @@ export const PosV2FinancePage = () => {
         <input type="text" inputMode="decimal" value={amount} onChange={(event) => setAmount(sanitizeMoneyInput(event.target.value))} placeholder="0.00" />
       </label>
 
-      <button type="submit" disabled={saving || loading || !hasSession}>{saving ? "Guardando..." : `Guardar ${formMode === "income" ? "ingreso" : "egreso"}`}</button>
+      <button type="submit" disabled={saving || loading || !hasSession}>{saving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : `Guardar ${formMode === "income" ? "ingreso" : "egreso"}`}</button>
     </form>
   );
 
@@ -550,7 +552,7 @@ export const PosV2FinancePage = () => {
             {isAdmin ? (
               <label className="pos-v2-finance__branch-filter">
                 Sucursal
-                <select
+                {branchesLoading ? <LoadingSkeleton variant="inline" label="Cargando opciones" /> : null}<select
                   value={financeBranchId}
                   onChange={(event) => setFinanceBranchId(Number(event.target.value))}
                   disabled={branchesLoading || financeBranches.length === 0}
@@ -577,7 +579,7 @@ export const PosV2FinancePage = () => {
             </label>}
 
             <button type="button" className="pos-v2-finance__refresh" onClick={() => refreshData()} disabled={loading}>
-              {loading ? "Actualizando…" : "Actualizar"}
+              {loading ? <LoadingSkeleton variant="inline" label="Actualizando…" /> : "Actualizar"}
             </button>
 
             <button
@@ -608,8 +610,8 @@ export const PosV2FinancePage = () => {
 
         <section className="pos-v2-finance__stats">
           {loading ? (
-            Array.from({ length: 4 }).map((_, index) => (
-              <article key={`finance-stat-skeleton-${index}`} className="is-skeleton" aria-hidden="true"><span /><strong /></article>
+            Array.from({ length: dayOnly ? 2 : 6 }).map((_, index) => (
+              <article key={`finance-stat-skeleton-${index}`} data-skeleton="true" aria-busy="true" aria-label="Cargando resumen"><span><SkeletonText /></span><strong><SkeletonText /></strong></article>
             ))
           ) : (
             <>
@@ -686,7 +688,7 @@ export const PosV2FinancePage = () => {
 
             <ul>
               {loading ? (
-                Array.from({ length: 4 }).map((_, index) => <li key={`finance-line-skeleton-${index}`} className="is-skeleton" aria-hidden="true"><span /><strong /></li>)
+                Array.from({ length: 4 }).map((_, index) => <li key={index} data-skeleton="true"><div><strong><SkeletonText /></strong><small className="pos-v2-finance__movement-detail"><SkeletonText /></small><span><SkeletonText /></span></div><strong className="is-expense"><SkeletonText /></strong></li>)
               ) : null}
               {!loading && financeTimeline.length === 0 ? <li className="is-empty">Sin movimientos para los filtros seleccionados.</li> : null}
               {!loading && financeTimeline.map((entry) => (

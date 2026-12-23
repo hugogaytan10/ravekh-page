@@ -227,3 +227,5 @@
 :root[data-theme="dark"] .is-negative {
   color: #fda4af;
 }
+
+.pos-v2-cash-closing__archive-toggle { display: flex; align-items: center; gap: .5rem; font-size: .85rem; cursor: pointer; }

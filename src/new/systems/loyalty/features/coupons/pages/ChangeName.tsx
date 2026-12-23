@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import cuponsito from "../assets/cuponsito.png";
@@ -57,7 +58,7 @@ const ChangeName: React.FC = () => {
           <div>
             <p className="text-sm font-semibold">Actualiza tu nombre</p>
             <p className="text-sm" style={{ color: theme.textMuted }}>
-              Este nombre se mostrará en tus coupons.
+              Este nombre se mostrará en tus cupones.
             </p>
           </div>
         </header>
@@ -93,7 +94,7 @@ const ChangeName: React.FC = () => {
               onClick={handleSubmit}
               disabled={isSaving}
             >
-              {isSaving ? "Guardando..." : "Guardar cambios"}
+              {isSaving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : "Guardar cambios"}
             </button>
             <button
               type="button"

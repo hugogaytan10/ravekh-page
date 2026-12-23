@@ -1,3 +1,5 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
+import {ensurePosSession} from '../../../../../core/api/sessionFetch';
 import { usePosTheme } from "../../../shared/ui/usePosTheme";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -13,6 +15,8 @@ import { getBusinessLogoDimensionWarning, uploadBusinessLogoToCloudinary } from 
 import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
 import {
   clearPendingPosUpgradeContext,
+  storePendingPosUpgradeContext,
+  clearPosSessionSnapshot,
   POS_SESSION_STORAGE_KEYS,
 } from "../../../shared/config/posSession";
 import { persistPosSession } from "../../../shared/config/posSessionRuntime";
@@ -80,6 +84,11 @@ export const PosV2LoginPage = () => {
   usePosTheme();
   const navigate = useNavigate();
   const location = useLocation();
+  const couponReturnTo = (location.state as { couponReturnTo?: unknown } | null)?.couponReturnTo;
+  const afterLogin = typeof couponReturnTo === "string" &&
+    couponReturnTo.startsWith("/coupons/web-claim?")
+    ? couponReturnTo
+    : POS_V2_PATHS.sales;
   const [mode, setMode] = useState<PanelMode>("signin");
   const [signUpStep, setSignUpStep] = useState<SignUpStep>("account");
 
@@ -118,8 +127,17 @@ export const PosV2LoginPage = () => {
   useEffect(() => {
     const existingToken = window.localStorage.getItem(TOKEN_KEY);
     if (existingToken) {
-      navigate(POS_V2_PATHS.sales, { replace: true });
-      return;
+      let active = true;
+      void ensurePosSession().then(async session => {
+        if (!session || !active) return;
+        await new FetchHttpClient(API_BASE_URL).request({method:'GET',path:'feature-flags',token:session.Token,skipBranchHeader:true});
+        if (active) navigate(afterLogin, {replace:true});
+      }).catch((cause: {status?: number}) => {
+        if (!active) return;
+        if (cause.status === 401 || cause.status === 403) clearPosSessionSnapshot();
+        // A connection failure must still let the user enter credentials.
+      });
+      return () => {active = false;};
     }
 
     const searchParams = new URLSearchParams(location.search);
@@ -129,7 +147,7 @@ export const PosV2LoginPage = () => {
     }
 
     clearPendingPosUpgradeContext();
-  }, [location.search, navigate]);
+  }, [afterLogin, location.search, navigate]);
 
   const goToSignIn = () => {
     setMode("signin");
@@ -139,7 +157,7 @@ export const PosV2LoginPage = () => {
   };
   const goToSales = () => {
     setPendingSecurityPrompt(null);
-    navigate(POS_V2_PATHS.sales, { replace: true });
+    navigate(afterLogin, { replace: true });
   };
 
   const goToSecurityQuestions = () => {
@@ -153,7 +171,7 @@ export const PosV2LoginPage = () => {
       return;
     }
 
-    navigate(POS_V2_PATHS.sales, { replace: true });
+    navigate(afterLogin, { replace: true });
   };
 
   const finishAuthenticatedFlow = async (
@@ -287,6 +305,11 @@ export const PosV2LoginPage = () => {
       currentPlan: sessionLimit.plan,
       from: POS_V2_PATHS.login,
     });
+    if (!sessionLimit.planCheckoutToken) {
+      setSessionLimitActionError('No se pudo autorizar el pago. Vuelve a iniciar sesión o cierra las sesiones anteriores.');
+      return;
+    }
+    storePendingPosUpgradeContext({token:sessionLimit.planCheckoutToken,businessId});
     setSessionLimit(null);
     navigate(`${POS_V2_PATHS.upgradePlan}?${params.toString()}`);
   };
@@ -498,7 +521,7 @@ await finishAuthenticatedFlow(session, "signup");
                 className="pos-v2-btn"
                 disabled={submitting}
               >
-                {submitting ? "Registrando negocio..." : "Finalizar Registro"}
+                {submitting ? <LoadingSkeleton variant="inline" label="Registrando negocio..." /> : "Finalizar Registro"}
               </button>
               <button
                 type="button"

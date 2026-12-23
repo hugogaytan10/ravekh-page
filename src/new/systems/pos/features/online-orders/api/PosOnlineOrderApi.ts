@@ -8,6 +8,7 @@ type OrderCatalogResponse = {
   Status: string;
   Name?: string;
   Total: number;
+  ShippingCost?:number;
   Address?: string;
   PaymentMethod?: string;
   PhoneNumber?: string;
@@ -59,11 +60,10 @@ export class PosOnlineOrderApi implements IOnlineOrderRepository {
   }
 
   async getById(orderId: number, token: string): Promise<OnlineOrder> {
-    const response = await this.httpClient.request<OrderDetailItemResponse[] | null>({
-      method: "GET",
-      path: `products/ordercatalog/${orderId}`,
-      token,
-    });
+    const [response,metadata]=await Promise.all([
+      this.httpClient.request<OrderDetailItemResponse[]|null>({method:"GET",path:`products/ordercatalog/${orderId}`,token}),
+      this.httpClient.request<{order:OrderCatalogResponse}>({method:"GET",path:`ordersCatalog/details/${orderId}`,token}),
+    ]);
 
     const details = Array.isArray(response) ? response : [];
     const total = details.reduce((acc, detail) => {
@@ -74,13 +74,13 @@ export class PosOnlineOrderApi implements IOnlineOrderRepository {
 
     return new OnlineOrder(
       orderId,
-      0,
-      "PEDIDO",
-      "Guest",
-      total,
-      "",
-      "",
-      "",
+      metadata.order.Business_Id,
+      metadata.order.Status,
+      metadata.order.Name||"",
+      total+Number(metadata.order.ShippingCost||0),
+      metadata.order.Address||"",
+      metadata.order.PaymentMethod||"",
+      metadata.order.PhoneNumber||"",
       details.map((detail, index) => ({
         id: Number(detail.Item_Id ?? index),
         name: this.toItemName(detail),
@@ -91,7 +91,8 @@ export class PosOnlineOrderApi implements IOnlineOrderRepository {
         colorName: detail.Color_Name ?? "",
         sizeName: detail.Size_Name ?? "",
       })),
-      "",
+      this.toDeliveryMethod(metadata.order.Delivery),
+      Number(metadata.order.ShippingCost||0),
     );
   }
 
@@ -149,13 +150,14 @@ export class PosOnlineOrderApi implements IOnlineOrderRepository {
       order.PhoneNumber ?? "",
       items,
       this.toDeliveryMethod(order.Delivery),
+      Number(order.ShippingCost||0),
     );
   }
 
   private toDeliveryMethod(delivery: OrderCatalogResponse["Delivery"]): string {
     const normalized = Number(delivery);
-    if (normalized === 1) return "Recoger en tienda";
-    if (normalized === 0) return "Entrega a domicilio";
+    if (normalized === 1) return "Entrega a domicilio";
+    if (normalized === 0) return "Recoger en tienda";
     return "";
   }
 

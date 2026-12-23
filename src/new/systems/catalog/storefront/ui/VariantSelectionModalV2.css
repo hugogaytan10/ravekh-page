@@ -1,0 +1,7 @@
+.catalog-v2-variant-modal { min-width: 0; }
+.catalog-v2-variant-modal > div { min-width: 0; max-height: 92dvh; overscroll-behavior: contain; }
+.catalog-v2-variant-modal .grid { min-width: 0; }
+.catalog-v2-variant-modal h3 { padding-right: 2rem; }
+.catalog-v2-variant-modal h3, .catalog-v2-variant-modal p, .catalog-v2-variant-modal strong, .catalog-v2-variant-modal button { overflow-wrap: anywhere; }
+.catalog-v2-variant-modal button { max-width: 100%; white-space: normal; }
+.catalog-v2-variant-modal .justify-between { gap: .75rem; flex-wrap: wrap; }

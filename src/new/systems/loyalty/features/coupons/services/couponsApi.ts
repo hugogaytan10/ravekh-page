@@ -66,7 +66,7 @@ const getCouponsByBusiness = async (businessId: number): Promise<Coupon[]> => {
   const response = await fetch(`${COUPONS_API_URL}coupons/business/${businessId}`);
 
   if (!response.ok) {
-    throw await buildHttpError(response, "No se pudieron cargar los coupons.");
+    throw await buildHttpError(response, "No se pudieron cargar los cupones.");
   }
 
   const data = await parseJsonOrNull<Coupon[]>(response);
@@ -119,7 +119,7 @@ const getCouponsByUser = async (userId: number): Promise<CouponHasUser[] | null>
     const data = await parseJsonOrNull<CouponHasUser[] | null>(response);
     return Array.isArray(data) ? data : [];
   } catch (error) {
-    throw new Error(error instanceof Error ? error.message : "Error al obtener los coupons del usuario.");
+    throw new Error(error instanceof Error ? error.message : "Error al obtener los cupones del usuario.");
   }
 };
 

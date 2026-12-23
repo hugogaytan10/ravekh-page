@@ -1,13 +1,15 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {authenticatedFetch as fetch} from '../../../../../core/api/sessionFetch';
 import {CouponBranchScope} from "./CouponBranchScope";
 import {couponBranchLabel} from "../../../../loyalty/rewards-management/model/RewardCoupon";
 import {buildPosAuthHeaders, onPosBranchUpdated, readActivePosBranchId} from "../../../shared/config/posBranch";
-import { FiPlus, FiGrid, FiCamera, FiUsers, FiChevronRight } from "react-icons/fi";
+import { FiPlus, FiGrid, FiCamera, FiUsers, FiChevronRight, FiGift, FiMinus } from "react-icons/fi";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { ModernSystemsFactory } from "../../../../../index";
 import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
-import { readPosSessionSnapshot } from "../../../shared/config/posSession";
+import { readPosSessionSnapshot, resolvePosOperatorRole } from "../../../shared/config/posSession";
 import { PosV2Shell } from "../../../shared/ui/PosV2Shell";
 import { POS_V2_PATHS } from "../../../routing/PosV2Paths";
 import { renderQrAsDataUrl } from "./qrImage";
@@ -117,6 +119,32 @@ export const PosV2LoyaltyPage = () => {
       hasSession: snapshot.token.length > 0 && Number.isFinite(snapshot.businessId) && snapshot.businessId > 0,
     };
   });
+  const canConfigureReward = resolvePosOperatorRole(session.token) === "admin";
+  const [rewardVisits, setRewardVisits] = useState("");
+  const [savedRewardVisits, setSavedRewardVisits] = useState<number | null>(null);
+  const [savingReward, setSavingReward] = useState(false);
+  const [rewardError, setRewardError] = useState("");
+  const [rewardSuccess, setRewardSuccess] = useState(false);
+  const rewardCount = Number(rewardVisits);
+  const validReward = /^\d+$/.test(rewardVisits) && rewardCount >= 1 && rewardCount <= 999;
+  const changeReward = (value: string) => {setRewardVisits(value); setRewardSuccess(false); setRewardError("");};
+  const saveReward = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!validReward || savingReward || !canConfigureReward) return;
+    setSavingReward(true); setRewardError(""); setRewardSuccess(false);
+    try {
+      const response = await fetch(new URL("visits/reward-settings", API_BASE_URL), {
+        method: "PUT", headers: buildPosAuthHeaders(session.token), body: JSON.stringify({MinVisits: rewardCount}),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || "No se pudo guardar la meta de visitas.");
+      if (!Number.isInteger(result.MinVisits)) throw new Error("El servidor no confirmó la meta. Vuelve a consultar.");
+      setSavedRewardVisits(result.MinVisits); setRewardVisits(String(result.MinVisits)); setRewardSuccess(true);
+      setVisitLog(current => current.map(visit => ({...visit, minVisits: result.MinVisits, visitCount: visit.totalVisits % result.MinVisits})));
+    } catch (cause) {
+      setRewardError(cause instanceof Error ? cause.message : "No se pudo guardar la meta de visitas.");
+    } finally {setSavingReward(false);}
+  };
   const [couponBranchIds,setCouponBranchIds]=useState<number[]|null>(null);
   const [description, setDescription] = useState("");
   const [limitUsers, setLimitUsers] = useState("10");
@@ -191,7 +219,7 @@ export const PosV2LoyaltyPage = () => {
     if (location.pathname === POS_V2_PATHS.visits) return "visits";
     return "all";
   }, [location.pathname]);
-  const sections = loyaltyView === "coupons" ? ["home", "create", "detail"] : ["home", "generate", "dynamic", "top"];
+  const sections = loyaltyView === "coupons" ? ["home", "create", "detail"] : ["home", "generate", "dynamic", "top", "reward"];
   const section = sections.includes(requestedSection) ? requestedSection : "home";
 
   const subtitle = loyaltyView === "coupons"
@@ -269,6 +297,8 @@ export const PosV2LoyaltyPage = () => {
       const features = readPosBusinessFeatures(payload);
       if (features.fidelity === null) throw new Error("El negocio no devolvió tus permisos de fidelidad. Intenta nuevamente.");
       if (requestId !== businessInfoRequestRef.current) return;
+      setRewardVisits(String(payload.MinVisits ?? ""));
+      setSavedRewardVisits(Number(payload.MinVisits));
       setBusinessInfo({
         name: features.businessName || `Negocio #${session.businessId}`,
         phone: String(payload.PhoneNumber ?? payload.phoneNumber ?? "No disponible"),
@@ -604,8 +634,27 @@ export const PosV2LoyaltyPage = () => {
             <button type="button" onClick={() => loyaltyModuleEnabled ? (loyaltyView === "coupons" ? setIsCouponsModalOpen(true) : openSection("top")) : openLoyaltyUnlock()}>
               <span className="pos-settings__icon">{loyaltyView === "coupons" ? <FiGrid size={20} /> : <FiUsers size={20} />}</span><span><strong>{loyaltyView === "coupons" ? "Mis cupones" : "Clientes frecuentes"}</strong><small>{loyaltyView === "coupons" ? "Consulta vigencia, usos y disponibilidad" : "Consulta visitas y recompensas"}</small></span><FiChevronRight />
             </button>
+            {loyaltyView === "visits" && canConfigureReward ? <button type="button" onClick={() => loyaltyModuleEnabled ? openSection("reward") : openLoyaltyUnlock()}><span className="pos-settings__icon"><FiGift size={20} /></span><span><strong>Premio por visitas</strong><small>Elige cada cuántas visitas dar un premio</small></span><FiChevronRight /></button> : null}
             {loyaltyView === "visits" ? <button type="button" onClick={() => openSection("dynamic")}><span className="pos-settings__icon"><FiCamera size={20} /></span><span><strong>QR dinámico</strong><small>Un código que se actualiza automáticamente</small></span><FiChevronRight /></button> : null}
           </div>
+        </article> : null}
+        {loyaltyModuleEnabled && canConfigureReward && loyaltyView !== "coupons" && showSection("reward") ? <article className="pos-v2-loyalty__card pos-v2-loyalty__reward">
+          <h2>Premio por visitas</h2>
+          <p className="pos-v2-loyalty__caption">Elige cada cuántas visitas tus clientes reciben un premio.</p>
+          <form className="pos-v2-loyalty__form" onSubmit={saveReward}>
+            <div className="pos-v2-loyalty__reward-preview"><FiGift size={32} /><strong>1 premio cada {validReward ? rewardCount : "—"} {rewardCount === 1 ? "visita" : "visitas"}</strong></div>
+            <label htmlFor="reward-visits">Visitas necesarias para recibir el premio</label>
+            <div className="pos-v2-loyalty__reward-counter">
+              <button type="button" aria-label="Quitar una visita" disabled={savingReward || rewardCount <= 1} onClick={() => changeReward(String(Math.max(1, (rewardCount || 1) - 1)))}><FiMinus /></button>
+              <input id="reward-visits" value={rewardVisits} onChange={event => changeReward(event.target.value)} type="number" inputMode="numeric" min="1" max="999" step="1" required disabled={savingReward} />
+              <button type="button" aria-label="Agregar una visita" disabled={savingReward || rewardCount >= 999} onClick={() => changeReward(String(Math.min(999, (rewardCount || 1) + 1)))}><FiPlus /></button>
+            </div>
+            {!validReward ? <p role="alert" className="pos-v2-loyalty__error">Escribe una cantidad entera de 1 a 999.</p> : null}
+            <p className="pos-v2-loyalty__hint">Se aplica a todo el negocio. Las visitas registradas se conservan y su progreso se calcula con la nueva meta. Los cupones ya entregados siguen vigentes; no se generan premios retroactivos al guardar.</p>
+            {rewardError ? <p role="alert" className="pos-v2-loyalty__error">{rewardError}</p> : null}
+            {rewardSuccess ? <p role="status" className="pos-v2-loyalty__toast">Meta guardada correctamente.</p> : null}
+            <button type="submit" disabled={savingReward || !validReward || rewardCount === savedRewardVisits}>{savingReward ? "Guardando…" : "Guardar cambios"}</button>
+          </form>
         </article> : null}
         {!session.hasSession ? <p className="pos-v2-loyalty__error">No hay sesión activa para usar fidelidad.</p> : null}
         {session.hasSession && !loyaltyModuleEnabled ? <p className="pos-v2-loyalty__error">Tu módulo de fidelidad está bloqueado. Puedes ver las opciones y desbloquearlas cuando quieras.</p> : null}
@@ -664,7 +713,7 @@ export const PosV2LoyaltyPage = () => {
               Vigencia (opcional)
               <input type="datetime-local" value={validDateTime} onChange={(event) => setValidDateTime(event.target.value)} />
             </label>
-            <button type="submit" disabled={savingCoupon}>{savingCoupon ? "Guardando..." : "Crear cupón"}</button>
+            <button type="submit" disabled={savingCoupon}>{savingCoupon ? <LoadingSkeleton variant="inline" label="Guardando..." /> : "Crear cupón"}</button>
           </form>
         </article> : null}
 
@@ -764,7 +813,7 @@ export const PosV2LoyaltyPage = () => {
           <h2>QR dinámico</h2>
           <div className="pos-v2-loyalty__quick-actions">
             <button type="button" onClick={handleGenerateDynamicQr} disabled={dynamicQrLoading}>
-              {dynamicQrLoading ? "Actualizando..." : "Generar siguiente QR dinámico"}
+              {dynamicQrLoading ? <LoadingSkeleton variant="inline" label="Actualizando..." /> : "Generar siguiente QR dinámico"}
             </button>
           </div>
           <div className="pos-v2-loyalty__detail">
@@ -797,7 +846,34 @@ export const PosV2LoyaltyPage = () => {
               Pantalla top clientes
             </button>
           </div>
-          {loadingVisits ? <p role="status">Cargando clientes frecuentes…</p> : null}
+          {loadingVisits ? <SkeletonRows count={3} label="Cargando clientes frecuentes…">
+              <article className="pos-v2-loyalty__row-card">
+                <div className="pos-v2-loyalty__row-head">
+                  <p>
+                    <SkeletonText />
+                  </p>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                </div>
+                <div className="pos-v2-loyalty__progress">
+                  <span
+                    style={{width: `${getVisitCycleProgress(visit.totalVisits, visit.minVisits).progressPercent}%`}}
+                  >
+                    <SkeletonText />
+                  </span>
+                </div>
+                <small>
+                  <SkeletonText />
+                </small>
+                <small>
+                  <SkeletonText />
+                </small>
+                <button className="pos-v2-loyalty__ghost-btn" type="button" disabled tabIndex={-1}>
+                  <SkeletonText />
+                </button>
+              </article>
+            </SkeletonRows> : null}
           {visitError ? <p className="pos-v2-loyalty__error" role="alert">{visitError}</p> : null}
           <div className="pos-v2-loyalty__detail">
             {topClients.map((visit) => (
@@ -851,7 +927,34 @@ export const PosV2LoyaltyPage = () => {
                   />
                 </label>
               </form>
-              <p>{loadingCoupons ? "Cargando cupones..." : `${couponList.length} cupón(es) encontrados.`}</p>
+              <div>{loadingCoupons ? <SkeletonRows count={3} label="Cargando cupones">
+                  <article className="pos-v2-loyalty__row-card">
+                    <div className="pos-v2-loyalty__row-head">
+                      <p>
+                        <SkeletonText />
+                      </p>
+                      <strong>
+                        <SkeletonText />
+                      </strong>
+                    </div>
+                    <div className="pos-v2-loyalty__progress">
+                      <span
+                        style={{width: `${getVisitCycleProgress(visit.totalVisits, visit.minVisits).progressPercent}%`}}
+                      >
+                        <SkeletonText />
+                      </span>
+                    </div>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <button className="pos-v2-loyalty__ghost-btn" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                  </article>
+                </SkeletonRows> : `${couponList.length} cupón(es) encontrados.`}</div>
               <div className="pos-v2-loyalty__modal-grid">
                 {couponList.filter((entry) => entry.description.toLowerCase().includes(modalCouponQuery.trim().toLowerCase())).map((entry) => {
                   const isActive = isCouponActive(entry);
@@ -885,7 +988,7 @@ export const PosV2LoyaltyPage = () => {
                           onClick={() => handleDeleteCoupon(entry.id)}
                           disabled={deletingCouponId === entry.id}
                         >
-                          {deletingCouponId === entry.id ? "Eliminando..." : "Eliminar"}
+                          {deletingCouponId === entry.id ? <LoadingSkeleton variant="inline" label="Eliminando..." /> : "Eliminar"}
                         </button>
                       </div>
                     </article>
@@ -905,7 +1008,34 @@ export const PosV2LoyaltyPage = () => {
                 <button type="button" onClick={() => setIsTopClientsModalOpen(false)} aria-label="Cerrar top clientes">×</button>
               </div>
               <p>Resumen completo de recurrencia y última visita.</p>
-              {loadingVisits ? <p role="status">Cargando clientes frecuentes…</p> : null}
+              {loadingVisits ? <SkeletonRows count={3} label="Cargando clientes frecuentes…">
+                  <article className="pos-v2-loyalty__row-card">
+                    <div className="pos-v2-loyalty__row-head">
+                      <p>
+                        <SkeletonText />
+                      </p>
+                      <strong>
+                        <SkeletonText />
+                      </strong>
+                    </div>
+                    <div className="pos-v2-loyalty__progress">
+                      <span
+                        style={{width: `${getVisitCycleProgress(visit.totalVisits, visit.minVisits).progressPercent}%`}}
+                      >
+                        <SkeletonText />
+                      </span>
+                    </div>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <button className="pos-v2-loyalty__ghost-btn" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                  </article>
+                </SkeletonRows> : null}
               {visitError ? <p className="pos-v2-loyalty__error" role="alert">{visitError}</p> : null}
               <div className="pos-v2-loyalty__modal-grid">
                 {topClients.map((visit) => (
@@ -937,7 +1067,34 @@ export const PosV2LoyaltyPage = () => {
                 <h3>Visitas de {historyCustomer.userName}</h3>
                 <button type="button" onClick={()=>setHistoryCustomer(null)} aria-label="Cerrar historial">×</button>
               </div>
-              {historyLoading ? <p role="status">Cargando visitas…</p> : historyError ? <p role="alert">{historyError}</p> : (
+              {historyLoading ? <SkeletonRows count={3} label="Cargando visitas…">
+                  <article className="pos-v2-loyalty__row-card">
+                    <div className="pos-v2-loyalty__row-head">
+                      <p>
+                        <SkeletonText />
+                      </p>
+                      <strong>
+                        <SkeletonText />
+                      </strong>
+                    </div>
+                    <div className="pos-v2-loyalty__progress">
+                      <span
+                        style={{width: `${getVisitCycleProgress(visit.totalVisits, visit.minVisits).progressPercent}%`}}
+                      >
+                        <SkeletonText />
+                      </span>
+                    </div>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <button className="pos-v2-loyalty__ghost-btn" type="button" disabled tabIndex={-1}>
+                      <SkeletonText />
+                    </button>
+                  </article>
+                </SkeletonRows> : historyError ? <p role="alert">{historyError}</p> : (
                 <div className="pos-v2-loyalty__detail">
                   {customerVisits.map((visit,index)=><article key={visit.Id ?? index} className="pos-v2-loyalty__row-card">
                     <p>{visit.BranchName || "Sucursal no registrada"}</p>

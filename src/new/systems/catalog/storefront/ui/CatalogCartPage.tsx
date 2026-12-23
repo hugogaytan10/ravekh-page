@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../core/ui/LoadingSkeleton";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiArrowLeft, FiMinus, FiPlus, FiTrash2 } from "react-icons/fi";
@@ -171,7 +172,7 @@ export const CatalogCartPage = () => {
               <p><span>Total</span><strong>{totalLabel}</strong></p>
             </div>
             <button type="button" className="primary" onClick={() => void goToCheckout()} disabled={cart.length === 0 || preparingCheckout}>
-              {preparingCheckout ? "Preparando…" : "Pagar"}
+              {preparingCheckout ? <LoadingSkeleton variant="inline" label="Preparando…" /> : "Pagar"}
             </button>
             {checkoutError ? <small className="warning">{checkoutError}</small> : null}
             <button type="button" className="secondary" onClick={() => navigate(buildCatalogPath(businessId, branchContext.branchSlug))}>Seguir comprando</button>

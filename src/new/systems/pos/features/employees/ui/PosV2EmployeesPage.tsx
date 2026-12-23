@@ -1,3 +1,6 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
+import {FeatureUnlockModal} from '../../../shared/ui/FeatureUnlockModal';
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ModernSystemsFactory } from "../../../../../index";
 import { getPosApiBaseUrl } from "../../../shared/config/posEnv";
@@ -35,6 +38,7 @@ export const PosV2EmployeesPage = () => {
   const [employees, setEmployees] = useState<EmployeeVm[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [addonOpen,setAddonOpen]=useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [openForm, setOpenForm] = useState(false);
@@ -166,6 +170,7 @@ export const PosV2EmployeesPage = () => {
       resetForm();
       await loadEmployees();
     } catch (cause) {
+      if(cause instanceof Error&&/Tu plan permite hasta .*empleados/.test(cause.message))setAddonOpen(true);
       setError(cause instanceof Error ? cause.message : "No fue posible guardar el empleado.");
     } finally {
       setSaving(false);
@@ -189,6 +194,7 @@ export const PosV2EmployeesPage = () => {
 
   return (
     <PosV2Shell title="Empleados" >
+      <FeatureUnlockModal open={addonOpen} onClose={()=>setAddonOpen(false)} addonCapability="POS_EXTRA_EMPLOYEES" onPaymentSuccess={()=>{setError(null);setToast("Complemento activado. Vuelve a guardar el empleado; tus datos siguen en el formulario.");}}/>
       <section className="pos-v2-employees">
         <header>
           <div><h2>Tu equipo</h2><p>Administra a las personas que trabajan contigo.</p></div>
@@ -197,9 +203,84 @@ export const PosV2EmployeesPage = () => {
 
         <input autoCorrect="on" spellCheck={true} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nombre, correo o rol" aria-label="Buscar empleados" />
 
-        {error ? <p className="pos-v2-employees__error">{error}</p> : null}
+        {error && !openForm ? <p className="pos-v2-employees__error">{error}</p> : null}
         {toast ? <p className="pos-v2-employees__toast" role="status">{toast}</p> : null}
-        {loading ? <p>Cargando empleados...</p> : null}
+        {loading ? <SkeletonRows count={1} label="Cargando empleados...">
+            <ul>
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-employees__actions">
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button className="is-danger" type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-employees__actions">
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button className="is-danger" type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-employees__actions">
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                  <button className="is-danger" type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+            </ul>
+          </SkeletonRows> : null}
 
         {!loading ? (
           <ul>
@@ -225,6 +306,7 @@ export const PosV2EmployeesPage = () => {
           <section className="pos-v2-employees__modal" role="dialog" aria-modal="true">
             <form onSubmit={saveEmployee}>
               <h3>{editingId ? "Editar empleado" : "Nuevo empleado"}</h3>
+              {error ? <p className="pos-v2-employees__error" role="alert">{error}</p> : null}
               <div className="pos-v2-employees__grid">
                 <input autoCorrect="on" spellCheck={true} value={name} onChange={(event) => setName(event.target.value)} placeholder="Nombre" required />
                 <input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Correo" type="email" required />
@@ -250,7 +332,7 @@ export const PosV2EmployeesPage = () => {
 
               <div className="pos-v2-employees__actions">
                 <button type="button" onClick={() => { setOpenForm(false); resetForm(); }}>Cancelar</button>
-                <button type="submit" className="is-primary" disabled={saving}>{saving ? "Guardando..." : "Guardar"}</button>
+                <button type="submit" className="is-primary" disabled={saving}>{saving ? <LoadingSkeleton variant="inline" label="Guardando..." /> : "Guardar"}</button>
               </div>
             </form>
           </section>
@@ -265,7 +347,7 @@ export const PosV2EmployeesPage = () => {
               {error ? <p role="alert">{error}</p> : null}
               <div className="pos-v2-employees__actions">
                 <button type="button" disabled={saving} onClick={() => setDeleteCandidate(null)}>Cancelar</button>
-                <button type="button" className="is-danger" disabled={saving} onClick={() => removeEmployee(deleteCandidate.id)}>{saving ? "Eliminando..." : "Eliminar"}</button>
+                <button type="button" className="is-danger" disabled={saving} onClick={() => removeEmployee(deleteCandidate.id)}>{saving ? <LoadingSkeleton variant="inline" label="Eliminando..." /> : "Eliminar"}</button>
               </div>
             </article>
           </section>

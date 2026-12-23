@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../core/ui/LoadingSkeleton";
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { ModernSystemsFactory } from "../../../index";
 import { uploadBusinessLogoToCloudinary } from "../../pos/shared/api/cloudinaryUpload";
@@ -237,7 +238,7 @@ const FreeCatalogLoginModal = ({ open, planName = "tu plan", onAuthenticated, on
                 {signUpLogoFile ? <span className="text-xs text-slate-500">Archivo: {signUpLogoFile.name}</span> : null}
               </div>
               {error && isSignUp ? <span className="mt-1 w-full text-left text-xs text-red-600">{error}</span> : null}
-              <button type="submit" className={primaryButtonClass} disabled={submitting}>{submitting ? "Registrando negocio..." : "Finalizar Registro"}</button>
+              <button type="submit" className={primaryButtonClass} disabled={submitting}>{submitting ? <LoadingSkeleton variant="inline" label="Registrando negocio..." /> : "Finalizar Registro"}</button>
               <button type="button" className={mobileSwitchClass} onClick={() => setSignUpStep("account")}>Volver al paso anterior</button>
             </form>
           )}

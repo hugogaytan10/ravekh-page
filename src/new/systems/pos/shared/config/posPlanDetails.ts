@@ -1,33 +1,37 @@
 export type OfficialPaidPlan = 'ESSENTIAL' | 'START' | 'PRO';
 export const OFFICIAL_MONTHLY_PRICES: Record<OfficialPaidPlan, number> = {ESSENTIAL:89,START:199,PRO:399};
 
+export const PRO_CRM_BENEFIT = 'CRM sin IA incluido: clientes, ventas, seguimientos, solicitudes, conversaciones, WhatsApp y prospectos de Meta';
+
 export const PLAN_DETAILS = {
   GRATUITO: {
     benefits: [
       'Catálogo en línea y punto de venta',
       '50 productos · 1 imagen por producto',
-      '100 ventas POS al mes',
+      '100 ventas POS en total',
       '50 visitas al catálogo al mes',
       '1 empleado · 1 matriz',
       'Reportes del día',
+      'Requiere conexión a internet',
       'Sin variantes, mesas ni cupones',
       'Carga con IA y Excel no incluidas',
       'Marca RAVEKH destacada',
     ],
-    banner: ['50 productos · 1 imagen por producto', '100 ventas POS y 50 visitas al mes', '1 empleado · 1 matriz', 'Catálogo, POS y reportes del día'],
+    banner: ['50 productos · 1 imagen por producto', '100 ventas POS en total · 50 visitas al mes', '1 empleado · 1 matriz', 'Catálogo, POS y reportes del día'],
   },
   ESSENTIAL: {
     benefits: [
       'Catálogo en línea y punto de venta',
       'Productos, ventas y visitas ilimitados',
-      '1 imagen por producto',
+      '1 imagen en cada uno de los primeros 500 productos',
       '1 empleado · 1 matriz',
       'Reportes del día',
+      'Requiere conexión a internet',
       'Sin variantes, mesas ni cupones',
       'Carga con IA y Excel no incluidas',
       'Marca RAVEKH destacada',
     ],
-    banner: ['Productos, ventas y visitas ilimitados', '1 imagen por producto', '1 empleado · 1 matriz', 'Catálogo, POS y reportes del día'],
+    banner: ['Productos, ventas y visitas ilimitados', '1 imagen en cada uno de los primeros 500 productos', '1 empleado · 1 matriz', 'Catálogo, POS y reportes del día'],
   },
   START: {
     benefits: [
@@ -41,6 +45,7 @@ export const PLAN_DETAILS = {
       'Cupo IA compartido entre carga masiva y chat',
       'Reportes básicos por día, semana, mes y rango personalizado',
       'Finanzas con reportes básicos',
+      'Modo sin conexión en funciones compatibles de la app',
       'Alertas inteligentes cada 15 días',
       'Marca RAVEKH visible',
     ],
@@ -58,6 +63,7 @@ export const PLAN_DETAILS = {
       'Cupo IA compartido entre carga masiva y chat',
       'Reportes detallados y análisis del negocio',
       'Predicciones y recomendaciones avanzadas',
+      'Modo sin conexión en funciones compatibles de la app',
       'Alertas inteligentes dos veces por semana',
       'Marca RAVEKH discreta',
     ],

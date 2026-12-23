@@ -1,3 +1,5 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FetchHttpClient } from "../../../../../core/api/FetchHttpClient";
 import { PosV2Shell } from "../../../shared/ui/PosV2Shell";
@@ -148,7 +150,26 @@ export const PosV2PendingPaymentsPage = () => {
         {notice ? <p className="pos-pending__message is-success">{notice}</p> : null}
         <div className="pos-pending__layout">
           <div className="pos-pending__list" aria-busy={loading}>
-            {loading ? <div className="pos-pending__empty">Cargando cuentas...</div> : null}
+            {loading ? <div className="pos-pending__empty"><SkeletonRows count={3} label="Cargando cuentas...">
+                <button className="pos-pending__account" type="button" disabled tabIndex={-1}>
+                  <span>
+                    <strong>
+                      <SkeletonText />
+                    </strong>
+                    <small>
+                      <SkeletonText />
+                    </small>
+                  </span>
+                  <span className="pos-pending__balance">
+                    <small>
+                      <SkeletonText />
+                    </small>
+                    <strong>
+                      <SkeletonText />
+                    </strong>
+                  </span>
+                </button>
+              </SkeletonRows></div> : null}
             {!loading && filtered.length === 0 ? <div className="pos-pending__empty">No hay cuentas pendientes.</div> : null}
             {filtered.map((account) => (
               <button key={account.orderId} type="button" className={`pos-pending__account ${selected?.orderId === account.orderId ? "is-active" : ""}`} onClick={() => void openDetail(account)}>
@@ -170,7 +191,7 @@ export const PosV2PendingPaymentsPage = () => {
                   <label htmlFor="pending-payment-amount">{editing ? "Editar abono" : "Nuevo abono"}</label>
                   <div className="pos-pending__amount-row">
                     <input id="pending-payment-amount" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" disabled={busy} />
-                    <button type="submit" className="is-primary" disabled={busy}>{busy ? "Guardando…" : editing ? "Actualizar" : "Registrar"}</button>
+                    <button type="submit" className="is-primary" disabled={busy}>{busy ? <LoadingSkeleton variant="inline" label="Guardando…" /> : editing ? "Actualizar" : "Registrar"}</button>
                     {editing ? <button type="button" onClick={() => { setEditing(null); setAmount(""); }} disabled={busy}>Cancelar</button> : null}
                   </div>
                   <small>Máximo disponible: {money(selected.balance + Number(editing?.payment ?? 0), selected.currency)}</small>

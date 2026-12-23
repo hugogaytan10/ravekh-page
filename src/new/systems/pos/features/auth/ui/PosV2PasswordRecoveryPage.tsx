@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import { usePosTheme } from "../../../shared/ui/usePosTheme";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -154,7 +155,7 @@ export const PosV2PasswordRecoveryPage = () => {
             <label htmlFor="recovery-question" className="pos-v2-label">
               Pregunta de seguridad
             </label>
-            <select
+            {loadingQuestions ? <LoadingSkeleton variant="inline" label="Cargando opciones" /> : null}<select
               id="recovery-question"
               className="pos-v2-input pos-v2-select"
               value={selectedQuestionId}
@@ -278,7 +279,7 @@ export const PosV2PasswordRecoveryPage = () => {
             className="pos-v2-btn pos-v2-recovery-submit"
             disabled={submitting || loadingQuestions}
           >
-            {submitting ? "Actualizando..." : "Actualizar contraseña"}
+            {submitting ? <LoadingSkeleton variant="inline" label="Actualizando..." /> : "Actualizar contraseña"}
           </button>
 
           <button type="button" className="pos-v2-recovery-back" onClick={() => navigate(POS_V2_PATHS.login)}>

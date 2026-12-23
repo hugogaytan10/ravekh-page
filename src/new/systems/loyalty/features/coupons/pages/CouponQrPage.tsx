@@ -41,11 +41,12 @@ const CouponQrPage: React.FC = () => {
   const webRedeemUrl = useMemo(() => {
     const params = new URLSearchParams({
       couponId: String(coupon.Id || 0),
+      code: coupon.QR,
       userId: String(userId || 0),
     });
 
-    return `${WEB_COUPONS_DOMAIN}/coupons/web-claim?${params.toString()}`;
-  }, [coupon.Id, userId]);
+    return `${WEB_COUPONS_DOMAIN.replace(/\/+$/, "")}/coupons/web-claim?${params.toString()}`;
+  }, [coupon.Id, coupon.QR, userId]);
 
   const renderQrSvg = (payload: string) => {
     const qr = new QRCode(0, QRErrorCorrectLevel.M);
@@ -132,31 +133,17 @@ const CouponQrPage: React.FC = () => {
               Muéstralo al administrador para escanear tu cupón.
             </p>
 
-            <div className="mt-6 grid gap-6 md:grid-cols-2">
-              <div>
-                <p className="text-sm font-bold" style={{ color: theme.textMuted }}>
-                  QR para aplicación
-                </p>
-                <div
-                  className="mt-3 mx-auto w-56 rounded-3xl p-4 shadow-[0_10px_22px_rgba(0,0,0,0.12)]"
-                  style={{ backgroundColor: "#ffffff" }}
-                >
-                  <img src={qrAppUrl} alt="Código QR del cupón para aplicación" className="w-full h-auto rounded-xl" loading="lazy" />
-                </div>
+            {coupon.Id > 0 && userId > 0 ? (
+              <div className="mt-6">
+                <img src={qrWebUrl} alt="Código QR del cupón" className="mx-auto w-56 h-auto rounded-xl" />
+                <details className="mt-4">
+                  <summary className="cursor-pointer text-sm font-semibold">QR para versiones anteriores de la app</summary>
+                  <img src={qrAppUrl} alt="Código QR compatible con la app anterior" className="mx-auto mt-3 w-56 h-auto rounded-xl" loading="lazy" />
+                </details>
               </div>
-
-              <div>
-                <p className="text-sm font-bold" style={{ color: theme.textMuted }}>
-                  QR para Web
-                </p>
-                <div
-                  className="mt-3 mx-auto w-56 rounded-3xl p-4 shadow-[0_10px_22px_rgba(0,0,0,0.12)]"
-                  style={{ backgroundColor: "#ffffff" }}
-                >
-                  <img src={qrWebUrl} alt="Código QR del cupón para web" className="w-full h-auto rounded-xl" loading="lazy" />
-                </div>
-              </div>
-            </div>
+            ) : (
+              <p className="mt-6">Abre un cupón reclamado desde Mis cupones para ver su QR.</p>
+            )}
 
             <div className="mt-6 space-y-1 text-sm font-semibold" style={{ color: theme.textMuted }}>
               <p>Código: {coupon.QR}</p>
@@ -172,7 +159,7 @@ const CouponQrPage: React.FC = () => {
               style={{ backgroundColor: theme.accent, color: theme.textPrimary }}
               onClick={() => navigate("/coupons/my-coupons")}
             >
-              Volver a mis coupons
+              Volver a mis cupones
             </button>
           </div>
         </main>

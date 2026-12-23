@@ -15,7 +15,7 @@ export class PosCashClosingApi implements ICashClosingRepository{
   async listEmployeesByBusiness(businessId:number,token:string):Promise<EmployeeSummary[]>{
     const response=await this.httpClient.request<EmployeeResponse[]|null>({method:"GET",path:`employee/business/${businessId}`,query:{includeInactive:1},token});
     return (response??[]).map(employee=>({
-      id:employee.Id,
+      id:Number(employee.Id),
       fullName:`${employee.Name} ${employee.LastName??""}`.trim(),
       active:Number(employee.Active??1)===1,
     }));

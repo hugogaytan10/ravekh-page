@@ -1,3 +1,4 @@
+import {isCatalogBusinessId} from "./catalogBranchContext";
 import { useEffect, useMemo, useState } from "react";
 import { FaFacebook, FaInstagram, FaTiktok } from "react-icons/fa";
 import { getPosApiBaseUrl } from "../../../pos/shared/config/posEnv";
@@ -45,7 +46,7 @@ export const CatalogSocialFooter = ({ businessId }: CatalogSocialFooterProps) =>
 
   useEffect(() => {
     const normalizedBusinessId = String(businessId ?? "").trim();
-    if (!normalizedBusinessId) {
+    if (!isCatalogBusinessId(normalizedBusinessId)) {
       setSocialNetworks(null);
       return;
     }

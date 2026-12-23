@@ -61,3 +61,8 @@
     gap: 0.55rem;
   }
 }
+
+.catalog-v2-social-footer { min-width: 0; box-sizing: border-box; flex-wrap: wrap; }
+.catalog-v2-social-footer span { min-width: 0; overflow-wrap: anywhere; text-align: center; }
+.catalog-v2-social-footer nav { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.catalog-v2-social-footer a { flex-shrink: 0; }

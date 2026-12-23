@@ -1,3 +1,4 @@
+import {isCatalogBusinessId, readCatalogBranchContext, buildCatalogPath} from "../systems/catalog/storefront/ui/catalogBranchContext";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Helmet, HelmetProvider } from "react-helmet-async";
 import { LandingPageRavekhPage } from "../systems/landing-ravekh/pages/LandingRavekhPage";
@@ -10,6 +11,7 @@ import { POS_V2_ROUTES } from "../systems/pos/routing/PosV2Routes";
 import { LoyaltyCustomerRoutes } from "../systems/loyalty/features/customer-experience/ui/LoyaltyCustomerRoutes";
 import { PrivacyPoliciesIndexPage } from "../systems/legal/pages/PrivacyPoliciesIndexPage";
 import { PrivacyPolicyPage } from "../systems/legal/pages/PrivacyPolicyPage";
+import { CommercialPackagesPolicyPage } from "../systems/legal/pages/CommercialPackagesPolicyPage";
 import { MainCatalogPage } from "../systems/main-catalog/pages/MainCatalogPage";
 import { RavekhPerfumeriaPage } from "../systems/ravekh-segment/pages/RavekhPerfumeriaPage";
 import { RavekhBoutiquePage } from "../systems/ravekh-segment/pages/RavekhBoutique";
@@ -19,20 +21,25 @@ import { RavekhAccesoriosPage } from "../systems/ravekh-segment/pages/RavekhAcce
 import { RavekhComidaPage } from "../systems/ravekh-segment/pages/RavekhComidaPage";
 import { CrmLandingPage } from "../systems/crm-ravekh";
 import { TermsPage } from "../systems/legal/pages/TermsPage";
-const LegacyCatalogRedirect = () => {
-  const { idBusiness } = useParams<{ idBusiness: string }>();
-  return <Navigate to={`/v2/catalogo/${idBusiness ?? ""}`} replace />;
-};
-
-const V2ProductRedirect = () => {
-  const { productId, phone } = useParams<{ productId: string; phone: string }>();
-  return <Navigate to={`/catalogo/producto/${productId ?? ""}/${phone ?? ""}`} replace />;
+import { DeliveryLandingPage, DeliveryPrivacyPage } from "../systems/delivery";
+const V2CatalogRedirect = () => {
+  const location = useLocation();
+  return <Navigate to={`${location.pathname.replace(/^\/v2/, "")}${location.search}${location.hash}`} replace />;
 };
 
 const LegacyCategoryRedirect = () => {
   const { idCategoria } = useParams<{ idCategoria: string }>();
-  const search = idCategoria ? `?category=${encodeURIComponent(idCategoria)}` : "";
-  return <Navigate to={`/v2/catalogo/0${search}`} replace />;
+  const location = useLocation();
+  const context = readCatalogBranchContext();
+  const categoryId = Number(idCategoria);
+  if (!isCatalogBusinessId(context.businessId)) {
+    return <p role="alert">Abre el catálogo del negocio para consultar esta categoría.</p>;
+  }
+  if (!Number.isSafeInteger(categoryId) || categoryId <= 0) {
+    return <p role="alert">No encontramos la categoría solicitada.</p>;
+  }
+  const catalogPath = buildCatalogPath(context.businessId, context.branchSlug);
+  return <Navigate to={`${catalogPath}/categoria/${categoryId}${location.search}${location.hash}`} replace />;
 };
 
 const LEGACY_LOYALTY_PATH_SEGMENTS: Array<[string, string]> = [
@@ -70,7 +77,7 @@ const LoyaltyLegacyRedirect = () => {
   const location = useLocation();
   const translatedPath = normalizeLegacyLoyaltyPath(location.pathname);
   const targetPath = translatedPath.length > 0 ? `/coupons/${translatedPath}` : "/coupons";
-  return <Navigate to={`${targetPath}${location.search}`} replace />;
+  return <Navigate to={`${targetPath}${location.search}${location.hash}`} replace />;
 };
 
 const RouteSeo = () => {
@@ -104,6 +111,22 @@ const RouteSeo = () => {
       };
     }
 
+    if (pathname === "/delivery") {
+      return {
+        title: "Jalio | Negocios y repartidores locales",
+        description: "Conecta negocios con repartidores locales de forma gratuita, directa y sin comisiones de la plataforma.",
+        robots: "index,follow,max-image-preview:large",
+      };
+    }
+
+    if (pathname === "/delivery/privacidad") {
+      return {
+        title: "Política de privacidad | Jalio",
+        description: "Consulta cómo Jalio trata y protege la información de negocios y repartidores.",
+        robots: "index,follow",
+      };
+    }
+
     if (pathname === "/RavekhPerfumeria") {
       return {
         title: "Ravekh Perfumería | Catálogo digital para perfumerías",
@@ -129,11 +152,27 @@ const RouteSeo = () => {
     }
 
 
-    if (pathname.startsWith("/v2/catalogo") || pathname.startsWith("/catalogo")) {
+    if (pathname.startsWith("/catalogo")) {
       return {
         title: "Catálogo digital | Ravekh",
         description: "Explora productos, revisa detalles y realiza pedidos desde el catálogo digital de Ravekh.",
         robots: "index,follow,max-image-preview:large",
+      };
+    }
+
+    if (pathname === "/politicas/paquetes-comerciales") {
+      return {
+        title: "Políticas de paquetes comerciales | Ravekh",
+        description: "Consulta las condiciones de compra y del beneficio de suscripción incluido en determinados paquetes comerciales de Ravekh.",
+        robots: "index,follow",
+      };
+    }
+
+    if (pathname === "/politicas") {
+      return {
+        title: "Políticas | Ravekh",
+        description: "Consulta las políticas aplicables a los productos y servicios de Ravekh.",
+        robots: "index,follow",
       };
     }
 
@@ -185,6 +224,8 @@ export const NewAppRoutes = () => {
       <Routes>
         <Route path="/" element={<LandingPageRavekhPage />} />
         <Route path="/landing/crm" element={<CrmLandingPage />} />
+        <Route path="/delivery" element={<DeliveryLandingPage />} />
+        <Route path="/delivery/privacidad" element={<DeliveryPrivacyPage />} />
         <Route path="/maincatalogo" element={<MainCatalogPage />} />
         <Route path="/catalogo-digital" element={<MainCatalogPage />} />
         <Route path="/RavekhBoutique" element={<RavekhBoutiquePage />} />
@@ -194,26 +235,22 @@ export const NewAppRoutes = () => {
         <Route path="/RavekhAbarrotes" element={<RavekhAbarrotesPage />} />
         <Route path="/RavekhAccesorios" element={<RavekhAccesoriosPage />} />
         <Route path="/RavekhComida" element={<RavekhComidaPage />} />
-      {/* Catálogo v2 moderno y desacoplado */}
-        <Route path="/v2/catalogo/:Id/:branchSlug" element={<CatalogStorefrontPage />} />
-        <Route path="/v2/catalogo/:Id" element={<CatalogStorefrontPage />} />
+      {/* Catálogo moderno y desacoplado */}
         <Route path="/catalogo/:Id/:branchSlug" element={<CatalogStorefrontPage />} />
-        <Route path="/v2/catalogo/:Id/:branchSlug/categoria/:categoryId" element={<CatalogStorefrontPage />} />
         <Route path="/catalogo/:Id/:branchSlug/categoria/:categoryId" element={<CatalogStorefrontPage />} />
-        <Route path="/v2/catalogo/:Id/categoria/:categoryId" element={<CatalogStorefrontPage />} />
-        <Route path="/catalogo/producto/:productId/:phone" element={<CatalogProductDetailPage />} />
+        <Route path="/catalogo/:Id/categoria/:categoryId" element={<CatalogStorefrontPage />} />
+        <Route path="/catalogo/:Id" element={<CatalogStorefrontPage />} />
+        <Route path="/catalogo/producto/:productId/:phone?" element={<CatalogProductDetailPage />} />
         <Route path="/catalogo/pedido" element={<CatalogCartPage />} />
         <Route path="/catalogo/pedido-info" element={<CatalogOrderInfoPage />} />
         <Route path="/coupons/*" element={<LoyaltyCustomerRoutes />} />
         <Route path="/politicas" element={<PrivacyPoliciesIndexPage />} />
+        <Route path="/politicas/paquetes-comerciales" element={<CommercialPackagesPolicyPage />} />
         <Route path="/politicas/:policySlug" element={<PrivacyPolicyPage />} />
         <Route path="/terminos/ravekh-crm" element={<TermsPage />} />
 
       {/* Compatibilidad de URLs antiguas sin dependencias a módulos legacy */}
-        <Route path="/catalogo/:idBusiness" element={<LegacyCatalogRedirect />} />
-        <Route path="/v2/catalogo/producto/:productId/:phone" element={<V2ProductRedirect />} />
-        <Route path="/v2/catalogo/pedido" element={<Navigate to="/catalogo/pedido" replace />} />
-        <Route path="/v2/catalogo/pedido-info" element={<Navigate to="/catalogo/pedido-info" replace />} />
+        <Route path="/v2/catalogo/*" element={<V2CatalogRedirect />} />
         <Route path="/categoria/:idCategoria" element={<LegacyCategoryRedirect />} />
         <Route path="/v2/loyalty/customer/*" element={<LoyaltyLegacyRedirect />} />
         <Route path="/v2/loyalty/clone/*" element={<LoyaltyLegacyRedirect />} />

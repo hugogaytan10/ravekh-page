@@ -1,3 +1,5 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {StockTransferModal} from './StockTransferModal';
 import { posMoneyFormatter as moneyFormatter } from "../../../shared/config/posCurrency";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -194,8 +196,46 @@ export const PosV2InventoryPage = () => {
         </section>
 
         <ul className="pos-v2-inventory__list">
-          {loading ? <li className="is-empty">Cargando inventario...</li> : null}
-          {!loading && searchingGlobalCatalog ? <li className="is-empty">Buscando en todo el inventario...</li> : null}
+          {loading ? <SkeletonRows count={3} label="Cargando inventario...">
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-inventory__item-actions">
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+            </SkeletonRows> : null}
+          {!loading && searchingGlobalCatalog ? <SkeletonRows count={3} label="Buscando en todo el inventario...">
+              <li>
+                <div>
+                  <strong>
+                    <SkeletonText />
+                  </strong>
+                  <small>
+                    <SkeletonText />
+                  </small>
+                </div>
+                <div className="pos-v2-inventory__item-actions">
+                  <span>
+                    <SkeletonText />
+                  </span>
+                  <button type="button" disabled tabIndex={-1}>
+                    <SkeletonText />
+                  </button>
+                </div>
+              </li>
+            </SkeletonRows> : null}
           {!loading && filteredCards.map((card) => (
             <li key={card.id}>
               <div>
@@ -222,7 +262,7 @@ export const PosV2InventoryPage = () => {
               </label>
               <div>
                 <button type="button" className="is-secondary" onClick={() => setEditingCard(null)}>Cancelar</button>
-                <button type="submit" disabled={savingId === editingCard.id}>{savingId === editingCard.id ? "Guardando..." : "Guardar"}</button>
+                <button type="submit" disabled={savingId === editingCard.id}>{savingId === editingCard.id ? <LoadingSkeleton variant="inline" label="Guardando..." /> : "Guardar"}</button>
               </div>
             </form>
           </section>

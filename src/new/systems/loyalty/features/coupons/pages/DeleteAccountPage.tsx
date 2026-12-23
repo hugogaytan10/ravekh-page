@@ -1,3 +1,4 @@
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import cuponsito from "../assets/cuponsito.png";
@@ -101,7 +102,7 @@ const DeleteAccountPage: React.FC = () => {
           >
             <p className="text-base font-extrabold">Confirma la eliminación</p>
             <p className="mt-2 text-sm" style={{ color: theme.textMuted }}>
-              Al eliminar tu cuenta perderás acceso a tus coupons y tu historial de visitas.
+              Al eliminar tu cuenta perderás acceso a tus cupones y tu historial de visitas.
             </p>
             <div className="mt-4 flex items-center gap-3">
               <button
@@ -185,7 +186,7 @@ const DeleteAccountPage: React.FC = () => {
             style={{ backgroundColor: theme.surface, color: theme.textPrimary }}
           >
             {isLoading ? (
-              <p className="text-sm font-semibold">Cargando...</p>
+              <p className="text-sm font-semibold"><LoadingSkeleton variant="inline" label="Cargando..." /></p>
             ) : (
               <>
                 <p className="text-sm font-semibold">{modalMessage}</p>

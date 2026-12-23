@@ -1,3 +1,5 @@
+import {SkeletonRows, SkeletonText} from '../../../../../core/ui/LayoutSkeleton';
+import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {
   useCallback,
   useEffect,
@@ -504,8 +506,19 @@ export const CatalogProductChatModal = ({
             <div className="catalog-product-chat__messages" aria-live="polite">
               {busyAction === "starting" ? (
                 <div className="catalog-product-chat__empty">
-                  <span className="catalog-product-chat__spinner" />
-                  <p>Preparando una conversación segura…</p>
+                  <SkeletonRows count={3} label="Preparando una conversación segura…">
+                      <article className="catalog-product-chat__message is-">
+                        <div className="catalog-product-chat__avatar"></div>
+                        <div>
+                          <p>
+                            <SkeletonText />
+                          </p>
+                          <time>
+                            <SkeletonText />
+                          </time>
+                        </div>
+                      </article>
+                    </SkeletonRows>
                 </div>
               ) : null}
 
@@ -540,16 +553,25 @@ export const CatalogProductChatModal = ({
 
               {busyAction === "sending" ? (
                 <div className="catalog-product-chat__typing">
-                  <span />
-                  <span />
-                  <span />
-                  El asistente está escribiendo
+                  <SkeletonRows count={3} label="El asistente está escribiendo">
+                      <article className="catalog-product-chat__message is-">
+                        <div className="catalog-product-chat__avatar"></div>
+                        <div>
+                          <p>
+                            <SkeletonText />
+                          </p>
+                          <time>
+                            <SkeletonText />
+                          </time>
+                        </div>
+                      </article>
+                    </SkeletonRows>
                 </div>
               ) : null}
 
               {busyAction === "uploading" ? (
                 <div className="catalog-product-chat__uploading" role="status">
-                  <span className="catalog-product-chat__spinner" />
+                  <LoadingSkeleton variant="inline" label="Procesando" />
                   <div>
                     <strong>Subiendo imágenes</strong>
                     <span>
@@ -720,7 +742,7 @@ export const CatalogProductChatModal = ({
                 onClick={() => void handleCancel()}
                 disabled={!session || isBusy}
               >
-                {busyAction === "cancelling" ? "Cancelando…" : "Cancelar borrador"}
+                {busyAction === "cancelling" ? <LoadingSkeleton variant="inline" label="Cancelando…" /> : "Cancelar borrador"}
               </button>
             </div>
           </aside>

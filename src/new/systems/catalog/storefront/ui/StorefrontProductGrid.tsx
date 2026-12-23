@@ -1,13 +1,13 @@
+import {SkeletonRows, SkeletonText} from '../../../../core/ui/LayoutSkeleton';
 import { memo, useMemo } from "react";
 import { NavLink } from "react-router-dom";
-import { FiEye, FiShoppingCart, FiTrash2 } from "react-icons/fi";
+import { FiEye, FiShoppingCart, FiTrash2, FiChevronRight } from "react-icons/fi";
 import { StorefrontProduct } from "../model/CatalogStorefrontModels";
 import {
   formatCatalogPrice,
   getApplicableWholesaleTier,
   getEffectiveCatalogPrice,
   getEffectiveCatalogPriceForQuantity,
-  getNextWholesaleTier,
   normalizeWholesalePriceTiers,
 } from "./catalogPrice";
 
@@ -64,10 +64,6 @@ const ProductCard = memo(({
   );
   const activeWholesaleTier = useMemo(
     () => getApplicableWholesaleTier(wholesaleTiers, priceQuantity),
-    [priceQuantity, wholesaleTiers],
-  );
-  const nextWholesaleTier = useMemo(
-    () => getNextWholesaleTier(wholesaleTiers, priceQuantity),
     [priceQuantity, wholesaleTiers],
   );
   const regularEffectivePrice = useMemo(
@@ -130,28 +126,11 @@ const ProductCard = memo(({
           </button>
         </div>
 
-        {hasWholesaleRule ? (
-          <div className={`catalog-v2-grid__wholesale-note${isWholesaleActive ? " is-active" : ""}`}>
-            <div className="catalog-v2-grid__wholesale-note-head">
-              <span>{isWholesaleActive ? "Mayoreo activo" : `${wholesaleTiers.length} nivel${wholesaleTiers.length === 1 ? "" : "es"}`}</span>
-              {activeWholesaleTier ? <strong>{formatCatalogPrice(activeWholesaleTier.price, formatPrice)} c/u</strong> : null}
-            </div>
-            <div className="catalog-v2-grid__wholesale-tiers">
-              {wholesaleTiers.map((tier) => (
-                <div key={tier.id ?? `${product.id}-${tier.minQuantity}`} className={activeWholesaleTier?.minQuantity === tier.minQuantity ? "is-current" : ""}>
-                  <span>Desde {tier.minQuantity} pzas.</span>
-                  <strong>{formatCatalogPrice(tier.price, formatPrice)}</strong>
-                </div>
-              ))}
-            </div>
-            {nextWholesaleTier ? (
-              <p>
-                {hasInCart
-                  ? `Agrega ${Math.max(nextWholesaleTier.minQuantity - qty, 0)} más para ${formatCatalogPrice(nextWholesaleTier.price, formatPrice)} c/u.`
-                  : `Mayoreo desde ${wholesaleTiers[0].minQuantity} piezas.`}
-              </p>
-            ) : isWholesaleActive ? <p>Ya tienes el mejor precio disponible.</p> : null}
-          </div>
+        {hasWholesaleRule && shouldShowPrice ? (
+          <NavLink to={"/catalogo/producto/"+product.id+"/"+(phone??"")+"#precios-mayoreo"} state={{catalogPage:page,catalogProductId:product.id}} className={"catalog-v2-grid__wholesale-preview"+(isWholesaleActive?" is-active":"")} aria-label={"Ver precios por cantidad de "+product.name}>
+            <span><strong>{isWholesaleActive?"Mayoreo activo":"Mayoreo"}</strong><small>{"Desde "+(activeWholesaleTier?.minQuantity??wholesaleTiers[0].minQuantity)+" pzas."}</small></span>
+            <FiChevronRight aria-hidden="true"/>
+          </NavLink>
         ) : null}
       </div>
 
@@ -198,3 +177,63 @@ export const StorefrontProductGrid = ({ products, onAdd, onRemove, onDecrement, 
     ))}
   </div>
 );
+
+export const StorefrontProductGridSkeleton = () => <div className="catalog-v2-grid"><SkeletonRows count={8} label="Cargando productos">
+    <article className="catalog-v2-grid__card group">
+      <div className="catalog-v2-grid__media">
+        <span className="catalog-v2-grid__link">
+          <div className="catalog-v2-grid__placeholder" data-skeleton-image="true" />
+        </span>
+        <button className="catalog-v2-grid__quick-view" type="button" disabled tabIndex={-1}>
+          <span className="rvk-layout-skeleton__icon" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="catalog-v2-grid__meta">
+        <h2>
+          <span className="catalog-v2-grid__name-link">
+            <SkeletonText />
+          </span>
+        </h2>
+        <div className="catalog-v2-grid__bottom">
+          <div className="catalog-v2-grid__price-slot">
+            <div className="catalog-v2-grid__price-stack">
+              <small className="catalog-v2-grid__price-label">
+                <SkeletonText />
+              </small>
+              <div className="catalog-v2-grid__prices">
+                <span>
+                  <SkeletonText />
+                </span>
+                <small>
+                  <SkeletonText />
+                </small>
+              </div>
+            </div>
+          </div>
+          <button type="button" disabled tabIndex={-1}>
+            <span className="rvk-layout-skeleton__icon" aria-hidden="true" />
+          </button>
+        </div>
+        <span className="catalog-v2-grid__wholesale-preview">
+          <span>
+            <strong>
+              <SkeletonText />
+            </strong>
+            <small>
+              <SkeletonText />
+            </small>
+          </span>
+          <span className="rvk-layout-skeleton__icon" aria-hidden="true" />
+        </span>
+      </div>
+      <div className="catalog-v2-grid__qty">
+        <button type="button" disabled tabIndex={-1}>
+          <SkeletonText />
+        </button>
+        <input type="number" disabled aria-hidden="true" />
+        <button type="button" disabled tabIndex={-1}>
+          <SkeletonText />
+        </button>
+      </div>
+    </article>
+  </SkeletonRows></div>;

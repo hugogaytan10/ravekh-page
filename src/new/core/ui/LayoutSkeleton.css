@@ -1,0 +1,7 @@
+[data-skeleton] { pointer-events: none; user-select: none; }
+.rvk-layout-skeleton__text { color: transparent !important; background: var(--pos-border, var(--border-default, #c9c9d0)); border-radius: 4px; box-decoration-break: clone; opacity: .65; }
+.rvk-layout-skeleton__icon { display: inline-block; width: 20px; height: 20px; flex-shrink: 0; border-radius: 4px; background: var(--pos-border, var(--border-default, #c9c9d0)); opacity: .65; }
+[data-skeleton-image] { background: var(--pos-border, var(--border-default, #c9c9d0)); opacity: .65; }
+[data-skeleton] input, [data-skeleton] select, [data-skeleton] textarea { background: var(--pos-border, var(--border-default, #c9c9d0)); opacity: .65; }
+
+.rvk-layout-skeleton__chart { background: var(--pos-border, var(--border-default, #c9c9d0)); border-radius: 8px; opacity: .65; }
