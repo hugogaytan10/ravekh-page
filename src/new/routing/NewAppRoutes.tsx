@@ -13,6 +13,7 @@ import { PrivacyPoliciesIndexPage } from "../systems/legal/pages/PrivacyPolicies
 import { PrivacyPolicyPage } from "../systems/legal/pages/PrivacyPolicyPage";
 import { CommercialPackagesPolicyPage } from "../systems/legal/pages/CommercialPackagesPolicyPage";
 import { MainCatalogPage } from "../systems/main-catalog/pages/MainCatalogPage";
+import { MainPosPage } from "../systems/main-pos/pages/MainPosPage";
 import { RavekhPerfumeriaPage } from "../systems/ravekh-segment/pages/RavekhPerfumeriaPage";
 import { RavekhBoutiquePage } from "../systems/ravekh-segment/pages/RavekhBoutique";
 import { RavekhRefaccionesPage } from "../systems/ravekh-segment/pages/RavekhRefacciones";
@@ -99,6 +100,14 @@ const RouteSeo = () => {
       return {
         title: "Catálogo digital para vender por WhatsApp | Ravekh",
         description: "Crea un catálogo digital profesional para organizar productos, compartir un link y vender por WhatsApp con menos fricción.",
+        robots: "index,follow,max-image-preview:large",
+      };
+    }
+
+    if (pathname === "/mainpos" || pathname === "/pos-restaurantes") {
+      return {
+        title: "Punto de venta para restaurantes | RAVEKH POS",
+        description: "Gestiona ventas, mesas, inventario y reportes de tu restaurante con RAVEKH POS desde tu celular o computadora.",
         robots: "index,follow,max-image-preview:large",
       };
     }
@@ -228,6 +237,8 @@ export const NewAppRoutes = () => {
         <Route path="/delivery/privacidad" element={<DeliveryPrivacyPage />} />
         <Route path="/maincatalogo" element={<MainCatalogPage />} />
         <Route path="/catalogo-digital" element={<MainCatalogPage />} />
+        <Route path="/mainpos" element={<MainPosPage />} />
+        <Route path="/pos-restaurantes" element={<MainPosPage />} />
         <Route path="/RavekhBoutique" element={<RavekhBoutiquePage />} />
         <Route path="/ravekhBoutique" element={<RavekhBoutiquePage />} />
         <Route path="/RavekhPerfumeria" element={<RavekhPerfumeriaPage />} />

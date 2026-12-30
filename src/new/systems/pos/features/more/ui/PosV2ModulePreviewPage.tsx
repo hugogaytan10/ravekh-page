@@ -1,5 +1,4 @@
 import {LoadingSkeleton} from '../../../../../core/ui/LoadingSkeleton';
-import {LoadingSkeleton} from "../../../../../core/ui/LoadingSkeleton";
 import {authenticatedFetch as fetch} from '../../../../../core/api/sessionFetch';
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";

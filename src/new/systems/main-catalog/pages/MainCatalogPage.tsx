@@ -255,7 +255,7 @@ export const MainCatalogPage = () => {
         <div className="catalog-landing-container">
           <div className="catalog-landing-heading"><span>NO SE QUEDA SOLO EN EL CATÁLOGO</span><h2>Tu catálogo vive dentro de RAVEKH.</h2><p>Empieza mostrando productos. Cuando tu operación lo necesite, ya tienes una base para vender, controlar y dar seguimiento desde el mismo ecosistema.</p></div>
           <div className="catalog-landing-ecosystem-grid">{ecosystemFeatures.map((feature) => <FeatureCard key={feature.title} {...feature} />)}</div>
-          <div className="catalog-landing-ecosystem-note"><div><span>R</span><p><strong>Un solo sistema.</strong><br />Menos herramientas separadas para operar tu negocio.</p></div><Link to="/pos">Conocer RAVEKH POS →</Link></div>
+          <div className="catalog-landing-ecosystem-note"><div><span>R</span><p><strong>Un solo sistema.</strong><br />Menos herramientas separadas para operar tu negocio.</p></div><Link to="/mainpos">Conocer RAVEKH POS →</Link></div>
         </div>
       </section>
 
