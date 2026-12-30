@@ -363,12 +363,27 @@ export const PosV2SalesHomePage = () => {
   );
   const [selectedTableZoneId, setSelectedTableZoneId] = useState<string>("");
   const [selectedTableId, setSelectedTableId] = useState<string>("");
+  useEffect(() => {
+    // Recargar productos también recarga el borrador de una mesa abierta.
+    if (selectedTableId) return;
+    const refresh = () => setCatalogRevision(current => current + 1);
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [selectedTableId]);
   useEffect(()=>onPosBranchUpdated(branch=>{
+    if (branch.id === tableBranchId) return;
+    setProducts([]);
+    setAvailableCategoryIds([]);
+    setCategories([]);
+    setCategoryKey("all");
+    setCurrentPage(1);
+    setCart({});
+    setMobileStep("catalog");
     setTableBranchId(branch.id);setTableZones([]);setTables([]);setTablesByZone({});
     setSelectedTableZoneId('');setSelectedTableId('');
     productSelectionContextRef.current += 1;
     setVariantSelection(null);setVariantModalError(null);setExtrasCache({});
-  }),[]);
+  }),[tableBranchId]);
   const [completedSale, setCompletedSale] = useState<CompletedSale | null>(
     null,
   );
@@ -642,7 +657,7 @@ export const PosV2SalesHomePage = () => {
       active = false;
       window.clearTimeout(timeout);
     };
-  }, [catalogRevision, categoryKey, currentPage, isPlanLimitReady, planLimit, productQuery]);
+  }, [tableBranchId, catalogRevision, categoryKey, currentPage, isPlanLimitReady, planLimit, productQuery]);
 
 
   useEffect(() => {
@@ -1029,13 +1044,15 @@ export const PosV2SalesHomePage = () => {
     const factory = new ModernSystemsFactory(API_BASE_URL);
     const productService = factory.createPosProductService();
 
+    let active = true;
     productService
       .getBusinessCategories(businessId, token)
-      .then((rows) =>
-        setCategories(rows.map((row) => ({ id: row.id, name: row.name }))),
-      )
-      .catch(() => setCategories([]));
-  }, []);
+      .then((rows) => {
+        if (active) setCategories(rows.map((row) => ({ id: row.id, name: row.name })));
+      })
+      .catch(() => { if (active) setCategories([]); });
+    return () => { active = false; };
+  }, [tableBranchId]);
 
   const categoryOptions = useMemo(() => {
     const dynamic = categories.filter(
