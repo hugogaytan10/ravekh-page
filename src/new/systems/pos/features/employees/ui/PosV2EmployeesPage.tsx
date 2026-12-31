@@ -203,7 +203,7 @@ export const PosV2EmployeesPage = () => {
 
         <input autoCorrect="on" spellCheck={true} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nombre, correo o rol" aria-label="Buscar empleados" />
 
-        {error ? <p className="pos-v2-employees__error">{error}</p> : null}
+        {error && !openForm ? <p className="pos-v2-employees__error">{error}</p> : null}
         {toast ? <p className="pos-v2-employees__toast" role="status">{toast}</p> : null}
         {loading ? <SkeletonRows count={1} label="Cargando empleados...">
             <ul>
@@ -306,6 +306,7 @@ export const PosV2EmployeesPage = () => {
           <section className="pos-v2-employees__modal" role="dialog" aria-modal="true">
             <form onSubmit={saveEmployee}>
               <h3>{editingId ? "Editar empleado" : "Nuevo empleado"}</h3>
+              {error ? <p className="pos-v2-employees__error" role="alert">{error}</p> : null}
               <div className="pos-v2-employees__grid">
                 <input autoCorrect="on" spellCheck={true} value={name} onChange={(event) => setName(event.target.value)} placeholder="Nombre" required />
                 <input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Correo" type="email" required />

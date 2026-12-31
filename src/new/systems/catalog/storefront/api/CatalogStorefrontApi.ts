@@ -21,6 +21,8 @@ type BusinessResponse = {
 };
 type CategoryResponse = { Id?: number; id?: number; Name?: string; name?: string };
 type ProductResponse = {
+  Stock?: number | string | null;
+  stock?: number | string | null;
   Id?: number;
   id?: number;
   Business_Id?: number;
@@ -991,16 +993,31 @@ export class CatalogStorefrontApi implements ICatalogStorefrontRepository {
 
   async getProductById(productId: string): Promise<StorefrontProduct | null> {
     const businessId = this.lastBusinessId ?? "";
+    const findPublicProduct = async (id: string) => {
+      const snapshot = await this.getPublicSnapshot(id);
+      if (!snapshot) return undefined;
+      const found = (snapshot.products ?? []).find((product) => parseNumber(product.id) === parseNumber(productId));
+      return found ? this.normalizePublicProduct(found, id) : null;
+    };
+
     if (businessId) {
-      const products = await this.getPublicProducts(businessId);
-      const found = products.find((product) => product.id === parseNumber(productId));
-      if (found) return found;
+      const product = await findPublicProduct(businessId);
+      if (product !== undefined) return product;
     }
+    if (this.branchSlug) return null;
 
     const response = await fetch(`${normalizeBase(this.baseUrl)}products/${productId}`);
     if (!response.ok) return null;
     const item = (await response.json()) as ProductResponse | null;
     if (!item || !parseNumber(item.Id ?? item.id)) return null;
-    return normalizeProducts([item], String(item.Business_Id ?? item.businessId ?? businessId))[0] ?? null;
+    const owner = String(item.Business_Id ?? item.businessId ?? businessId);
+    if (businessId && owner !== businessId) return null;
+    if (!businessId) {
+      const product = await findPublicProduct(owner);
+      if (product !== undefined) return product;
+    }
+    const [product] = normalizeProducts([item], owner);
+    const stock = normalizeOptionalNumber(item.Stock ?? item.stock);
+    return product && (stock === null || stock > 0) ? product : null;
   }
 }

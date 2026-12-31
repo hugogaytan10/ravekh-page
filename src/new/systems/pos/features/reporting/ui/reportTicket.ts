@@ -1,3 +1,4 @@
+import {formatSplitPayments, type SplitPayment} from "../../sales/ui/splitPayments";
 import { resolvePosCurrency } from "../../../shared/config/posCurrency";
 import type { HttpClient } from "../../../../../core/api/HttpClient";
 import type { SalesTicket } from "../model/SalesReport";
@@ -23,7 +24,12 @@ export async function loadReportTicket(http: HttpClient, sale: SalesTicket, toke
     if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice < 0) throw new Error("La venta contiene un producto con importes inválidos.");
     return { detailId: index, itemName: [product.Item_Name, product.Color_Name, product.Size_Name].filter(Boolean).join(" · "), quantity, unitPrice, detailAmount: Math.round(quantity * unitPrice * 100) / 100, notes: command && product.Item_Notes ? String(product.Item_Notes) : null };
   });
-  return { ...sale, date: String(operation.Date ?? sale.date), paymentMethod: String(operation.PaymentMethod || "PENDIENTE"), currency: String(operation.MoneyTipe || sale.currency), employeeName: String(products[0].Employee_Name || sale.employeeName || "Sin empleado"), customerName: String(products[0].Customer_Name || sale.customerName || "Público general"), subtotal, total, discountApplied: Math.round((subtotal-discounted)*100)/100, taxesApplied: Math.round((total-discounted)*100)/100, amountReceived, note: String(operation.Note ?? ""), products: lines };
+  const currency = String(operation.MoneyTipe || sale.currency);
+  const money = new Intl.NumberFormat("es-MX", {style: "currency", currency: resolvePosCurrency(currency).iso});
+  const paymentMethod = Array.isArray(operation.PaymentSplits) && operation.PaymentSplits.length
+    ? formatSplitPayments(operation.PaymentSplits as SplitPayment[], amount => money.format(amount))
+    : String(operation.PaymentMethod || "PENDIENTE");
+  return { ...sale, date: String(operation.Date ?? sale.date), paymentMethod, currency, employeeName: String(products[0].Employee_Name || sale.employeeName || "Sin empleado"), customerName: String(products[0].Customer_Name || sale.customerName || "Público general"), subtotal, total, discountApplied: Math.round((subtotal-discounted)*100)/100, taxesApplied: Math.round((total-discounted)*100)/100, amountReceived, note: String(operation.Note ?? ""), products: lines };
 }
 
 export function renderReportTicket(sale: ReportTicket, business: RecordRow, settings: TicketCustomization, paper: "58" | "80"): string {
