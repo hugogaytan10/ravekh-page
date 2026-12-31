@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FiBarChart2, FiBox, FiClipboard, FiCreditCard, FiGrid, FiUsers } from "react-icons/fi";
-import { FaBurger, FaMugHot, FaPizzaSlice, FaUtensils } from "react-icons/fa6";
+import { FiArrowUpRight, FiBarChart2, FiBox, FiClipboard, FiCreditCard, FiGrid, FiPlus, FiSmartphone, FiUsers } from "react-icons/fi";
+import { FaApple, FaBurger, FaGooglePlay, FaMugHot, FaPizzaSlice, FaUtensils } from "react-icons/fa6";
 import { FreeCatalogLoginModal } from "../../main-catalog/components/FreeCatalogLoginModal";
 import { FeatureUnlockModal } from "../../pos/shared/ui/FeatureUnlockModal";
 import { catalogPlans, buildCatalogCheckoutPlan, hasStoredPosSession, LOGIN_POS_PATH, type CatalogCheckoutPlan, type VerticalCatalogPlan } from "../../ravekh-segment/pages/catalogPricingShared";
@@ -10,12 +10,12 @@ import "../../main-catalog/pages/MainCatalogPage.css";
 import "./MainPosPage.css";
 
 const features = [
-  { icon: <FiGrid />, title: "Mesas y zonas", text: "Organiza las mesas de tu salón por zonas y lleva el consumo de cada mesa desde el punto de venta." },
-  { icon: <FaUtensils />, title: "Comandas y ventas", text: "Registra platillos, cantidades y variantes para llevar cada cuenta hasta el cobro." },
-  { icon: <FiCreditCard />, title: "Cobros y caja", text: "Registra los pagos y realiza el cierre de caja al terminar el turno." },
-  { icon: <FiBox />, title: "Inventario", text: "Consulta las existencias de tus productos y controla los movimientos de inventario." },
-  { icon: <FiBarChart2 />, title: "Reportes de ventas", text: "Consulta las ventas del día y, según tu plan, analiza periodos más amplios." },
-  { icon: <FiUsers />, title: "Equipo y sucursales", text: "Gestiona empleados y sucursales conforme a la capacidad de tu plan." },
+  { icon: <FiGrid />, title: "Mesas y zonas", text: "Organiza mesas y cuentas por zona." },
+  { icon: <FaUtensils />, title: "Comandas y ventas", text: "Registra platillos y variantes." },
+  { icon: <FiCreditCard />, title: "Cobros y caja", text: "Registra pagos y cierra tu caja." },
+  { icon: <FiBox />, title: "Inventario", text: "Consulta existencias y movimientos." },
+  { icon: <FiBarChart2 />, title: "Reportes de ventas", text: "Revisa tus ventas por periodo según tu plan." },
+  { icon: <FiUsers />, title: "Equipo y sucursales", text: "Gestiona tu equipo según tu plan." },
 ];
 
 const dishes = [
@@ -39,30 +39,56 @@ const businesses: { id: number; name: string; image?: string }[] = [
   { id: 696, name: "Eloteria El Popeye" },
 ];
 
+const downloadStores = [
+  { platform: "ios", name: "App Store", icon: <FaApple />, url: "https://apps.apple.com/mx/app/ravekh-pos/id6737247096" },
+  { platform: "android", name: "Google Play", icon: <FaGooglePlay />, url: "https://play.google.com/store/apps/details?id=com.catalogoravekh" },
+];
+
+function StoreDownloads() {
+  const userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/i.test(userAgent) ||
+    (typeof navigator !== "undefined" && navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const platform = isIOS ? "ios" : /Android/i.test(userAgent) ? "android" : null;
+
+  return (
+    <div className="restaurant-downloads" role="group" aria-label="Descargar RAVEKH POS">
+      <div className="restaurant-downloads__heading"><FiSmartphone aria-hidden="true" /> Descarga la app</div>
+      <div className="restaurant-downloads__links">
+        {downloadStores.filter(store => !platform || store.platform === platform).map(store =>
+          <a key={store.platform} className="restaurant-download" href={store.url}>
+            <span className="restaurant-download__icon" aria-hidden="true">{store.icon}</span>
+            <span><small>Descargar en</small><strong>{store.name}</strong></span>
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function RestaurantPreview() {
   return (
-    <div className="restaurant-preview" aria-label="Vista ilustrativa del punto de venta para restaurantes">
+    <div className="restaurant-preview" role="img" aria-label="Vista ilustrativa de RAVEKH POS con menú y cuenta de una mesa">
       <div className="restaurant-screen">
-        <div className="restaurant-screen__bar"><i /><i /><i /><span>RAVEKH POS</span></div>
+        <div className="restaurant-screen__bar"><div className="restaurant-screen__dots"><i /><i /><i /></div><strong>RAVEKH POS</strong><span>● En línea</span></div>
         <div className="restaurant-screen__body">
           <div className="restaurant-screen__sidebar"><b>R</b><FiGrid /><FaUtensils /><FiBarChart2 /><FiBox /></div>
           <div className="restaurant-screen__menu">
-            <small>RESTAURANTE</small><strong>Nueva venta</strong>
+            <small>RESTAURANTE</small><strong>Menú</strong>
             <div className="restaurant-screen__tabs"><span>Platillos</span><span>Bebidas</span></div>
             <div className="restaurant-screen__dishes">{dishes.map((dish, index) => <div key={dish.name}>
-              <div className={`restaurant-dish-art restaurant-dish-art--${index}`}>{dish.icon}</div>
+              <div className={`restaurant-dish-art restaurant-dish-art--${index}`}>{dish.icon}<FiPlus className="restaurant-dish-art__plus" /></div>
               <b>{dish.name}</b><small>${dish.price}.00</small>
             </div>)}</div>
           </div>
+          <div className="restaurant-ticket">
+            <div className="restaurant-ticket__label"><FiClipboard /> Cuenta abierta</div>
+            <strong>Mesa 04</strong>
+            <div className="restaurant-ticket__row"><span>1 × Hamburguesa</span><b>$145</b></div>
+            <div className="restaurant-ticket__row"><span>2 × Café</span><b>$90</b></div>
+            <div className="restaurant-ticket__total"><span>Total</span><b>$235</b></div>
+            <div className="restaurant-ticket__pay">Cobrar cuenta</div>
+          </div>
         </div>
-      </div>
-      <div className="restaurant-ticket">
-        <div className="restaurant-ticket__label"><FiClipboard /> Cuenta abierta</div>
-        <strong>Mesa 04</strong>
-        <div className="restaurant-ticket__row"><span>1 × Hamburguesa</span><b>$145</b></div>
-        <div className="restaurant-ticket__row"><span>2 × Café americano</span><b>$90</b></div>
-        <div className="restaurant-ticket__total"><span>Total</span><b>$235</b></div>
-        <div className="restaurant-ticket__pay">Cobrar cuenta</div>
       </div>
     </div>
   );
@@ -89,7 +115,7 @@ export function MainPosPage() {
           <Link className="catalog-landing-brand" to="/mainpos"><span>R</span><div><strong>RAVEKH</strong><small>PUNTO DE VENTA</small></div></Link>
           <button className="catalog-landing-menu" type="button" aria-label="Menú de navegación" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><span /><span /></button>
           <nav className={menuOpen ? "is-open" : ""}>
-            {[["#funciones", "Funciones"], ["#como-funciona", "Cómo funciona"], ["#negocios", "Negocios"], ["#planes", "Planes"]].map(([href, label]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>)}
+            {[["#negocios", "Negocios"], ["#funciones", "Funciones"], ["#como-funciona", "Cómo funciona"], ["#planes", "Planes"]].map(([href, label]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>)}
           </nav>
           <div className="catalog-landing-nav-actions">
             <Link className="catalog-landing-text-link" to={LOGIN_POS_PATH}>Entrar</Link>
@@ -102,59 +128,57 @@ export function MainPosPage() {
           <div className="catalog-landing-hero__copy">
             <span className="catalog-landing-kicker">RAVEKH POS · RESTAURANTES</span>
             <h1>Cada mesa,<br /><em>bajo control.</em></h1>
-            <p>Un punto de venta para restaurantes que conecta las ventas, las mesas, el inventario y los reportes. Lleva la operación de tu local desde tu celular o computadora.</p>
+            <p>Ventas, mesas e inventario de tu restaurante desde el celular o la computadora.</p>
             <div className="catalog-landing-hero__actions">
               <a className="catalog-landing-button catalog-landing-button--primary" href="#planes">Empezar gratis</a>
               <a className="catalog-landing-button catalog-landing-button--secondary" href="#como-funciona">Cómo funciona</a>
             </div>
-            <div className="catalog-landing-hero__proof"><span>✓ Desde tu celular o web</span><span>✓ Sin instalar en la web</span></div>
+            <StoreDownloads />
           </div>
           <RestaurantPreview />
         </div>
       </section>
-      <section className="catalog-landing-strip" aria-label="Resumen de funciones"><div className="catalog-landing-container">
-        {["MESAS", "VENTAS", "CAJA", "INVENTARIO", "REPORTES"].map((item, index) => <span key={item}>{index > 0 && <i> • </i>} {item}</span>)}
-      </div></section>
+      <section className="catalog-landing-section restaurant-businesses" id="negocios">
+        <div className="catalog-landing-container">
+          <div className="catalog-landing-heading"><span>NEGOCIOS CON RAVEKH POS</span><h2>Restaurantes que nos eligen.</h2></div>
+          <div className="restaurant-businesses__grid">
+            {businesses.map(item => <Link className="restaurant-business" key={item.id} to={`/catalogo/${item.id}`}>
+              <div className="restaurant-business__cover">
+                <span className="restaurant-business__initials" aria-hidden="true">{item.name.split(" ").map(word => word[0]).slice(0, 2).join("")}</span>
+                {item.image && <img src={item.image} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />}
+              </div>
+              <div className="restaurant-business__info"><strong>{item.name}</strong><FiArrowUpRight aria-hidden="true" /></div>
+            </Link>)}
+          </div>
+        </div>
+      </section>
       <section className="catalog-landing-section" id="funciones">
         <div className="catalog-landing-container">
-          <div className="catalog-landing-heading"><span>FUNCIONES PARA RESTAURANTES</span><h2>Del primer pedido al cierre.</h2><p>Herramientas para registrar lo que vendes y entender cómo va tu restaurante. Las mesas y variantes están disponibles desde el plan Start.</p></div>
+          <div className="catalog-landing-heading"><span>FUNCIONES</span><h2>Del primer pedido al cierre.</h2><p>Mesas y variantes disponibles desde Start.</p></div>
           <div className="catalog-landing-feature-grid">{features.map(({ icon, title, text }) => <article className="catalog-landing-feature-card" key={title}><span className="catalog-landing-icon">{icon}</span><h3>{title}</h3><p>{text}</p></article>)}</div>
         </div>
       </section>
       <section className="catalog-landing-section catalog-landing-section--ink" id="como-funciona">
         <div className="catalog-landing-container catalog-landing-process">
-          <div className="catalog-landing-heading catalog-landing-heading--light"><span>ASÍ FUNCIONA</span><h2>Tu restaurante en marcha.</h2><p>Configura tu negocio y registra cada venta desde RAVEKH POS.</p></div>
+          <div className="catalog-landing-heading catalog-landing-heading--light"><span>ASÍ FUNCIONA</span><h2>Empieza en cuatro pasos.</h2></div>
           <div className="catalog-landing-steps">{[
-            ["01", "Configura tu negocio", "Crea tu cuenta y registra los datos de tu restaurante."],
-            ["02", "Agrega tu menú", "Registra platillos, bebidas, precios y las variantes disponibles en tu plan."],
-            ["03", "Organiza tus mesas", "Con Start o Pro, configura mesas y zonas para organizar las cuentas."],
-            ["04", "Vende y revisa", "Registra los cobros, cierra tu caja y consulta tus reportes."],
+            ["01", "Configura tu negocio", "Crea tu cuenta y registra tu restaurante."],
+            ["02", "Agrega tu menú", "Carga platillos y precios."],
+            ["03", "Organiza tus mesas", "Configura zonas con Start o Pro."],
+            ["04", "Vende y revisa", "Cobra, cierra caja y consulta reportes."],
           ].map(([number, title, text]) => <article key={number}><b>{number}</b><div><h3>{title}</h3><p>{text}</p></div></article>)}</div>
-        </div>
-      </section>
-      <section className="catalog-landing-section restaurant-businesses" id="negocios">
-        <div className="catalog-landing-container">
-          <div className="catalog-landing-heading"><span>NEGOCIOS CON RAVEKH POS</span><h2>Restaurantes que nos eligen.</h2><p>Conoce los negocios que utilizan RAVEKH POS para gestionar sus ventas.</p></div>
-          <div className="restaurant-businesses__grid">
-            {businesses.map(item => <Link className="restaurant-business" key={item.id} to={`/catalogo/${item.id}`}>
-              <div className="restaurant-business__cover">
-                <FaUtensils aria-hidden="true" />
-                {item.image && <img src={item.image} alt="" loading="lazy" onError={event => { event.currentTarget.hidden = true; }} />}
-              </div>
-              <div className="restaurant-business__info"><strong>{item.name}</strong><span>Ver negocio →</span></div>
-            </Link>)}
-          </div>
         </div>
       </section>
       <section className="catalog-landing-section catalog-landing-pricing" id="planes">
         <div className="catalog-landing-container">
-          <div className="catalog-landing-heading catalog-landing-heading--center"><span>PLANES RAVEKH POS</span><h2>Elige según tu operación.</h2><p>Empieza gratis o elige un plan con mesas, más empleados y reportes según las necesidades de tu restaurante.</p></div>
+          <div className="catalog-landing-heading catalog-landing-heading--center"><span>PLANES RAVEKH POS</span><h2>Elige según tu operación.</h2></div>
           <div className="catalog-landing-pricing-grid">{catalogPlans.map(plan => <article key={plan.name} className={`catalog-landing-plan ${plan.recommended ? "catalog-landing-plan--recommended" : ""}`}>
             {plan.recommended && <span className="catalog-landing-plan__badge">IDEAL PARA MESAS</span>}
             <div className="catalog-landing-plan__name"><span>{plan.checkoutPlanKey ? plan.name : "Gratuito"}</span><h3>{plan.checkoutPlanKey ? planHeadings[plan.checkoutPlanKey] : "Prueba el punto de venta"}</h3></div>
             <div className="catalog-landing-plan__price"><strong>{plan.price}</strong><span>{plan.periodLabel}</span></div>
             <p className="catalog-landing-plan__includes">LO QUE INCLUYE</p>
-            <ul>{plan.benefits.map(benefit => <li key={benefit}><span>✓</span>{benefit}</li>)}</ul>
+            <ul>{plan.benefits.slice(0, 4).map(benefit => <li key={benefit}><span>✓</span>{benefit}</li>)}</ul>
+            <details className="restaurant-plan-details"><summary>Ver detalles</summary><ul>{plan.benefits.slice(4).map(benefit => <li key={benefit}><span>✓</span>{benefit}</li>)}</ul></details>
             <button type="button" className={`catalog-landing-plan__button ${plan.recommended ? "catalog-landing-plan__button--primary" : ""}`} onClick={() => choosePlan(plan)}>{plan.checkoutPlanKey ? `Elegir ${plan.name}` : "Comenzar gratis"}</button>
           </article>)}</div>
         </div>
