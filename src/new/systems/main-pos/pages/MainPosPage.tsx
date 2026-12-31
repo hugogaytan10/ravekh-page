@@ -44,20 +44,23 @@ const downloadStores = [
   { platform: "android", name: "Google Play", icon: <FaGooglePlay />, url: "https://play.google.com/store/apps/details?id=com.catalogoravekh" },
 ];
 
-function StoreDownloads() {
+function getCurrentStore() {
   const userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent;
   const isIOS = /iPhone|iPad|iPod/i.test(userAgent) ||
     (typeof navigator !== "undefined" && navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const platform = isIOS ? "ios" : /Android/i.test(userAgent) ? "android" : null;
+  return downloadStores.find(store => store.platform === platform);
+}
 
+function StoreDownloads({ store }: { store: ReturnType<typeof getCurrentStore> }) {
   return (
     <div className="restaurant-downloads" role="group" aria-label="Descargar RAVEKH POS">
       <div className="restaurant-downloads__heading"><FiSmartphone aria-hidden="true" /> Descarga la app</div>
       <div className="restaurant-downloads__links">
-        {downloadStores.filter(store => !platform || store.platform === platform).map(store =>
-          <a key={store.platform} className="restaurant-download" href={store.url}>
-            <span className="restaurant-download__icon" aria-hidden="true">{store.icon}</span>
-            <span><small>Descargar en</small><strong>{store.name}</strong></span>
+        {(store ? [store] : downloadStores).map(item =>
+          <a key={item.platform} className="restaurant-download" href={item.url}>
+            <span className="restaurant-download__icon" aria-hidden="true">{item.icon}</span>
+            <span><small>Descargar en</small><strong>{item.name}</strong></span>
           </a>
         )}
       </div>
@@ -96,6 +99,7 @@ function RestaurantPreview() {
 
 export function MainPosPage() {
   const navigate = useNavigate();
+  const store = getCurrentStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loginPlan, setLoginPlan] = useState<CatalogCheckoutPlan | null>(null);
   const [unlockPlan, setUnlockPlan] = useState<CatalogCheckoutPlan | null>(null);
@@ -130,10 +134,15 @@ export function MainPosPage() {
             <h1>Cada mesa,<br /><em>bajo control.</em></h1>
             <p>Ventas, mesas e inventario de tu restaurante desde el celular o la computadora.</p>
             <div className="catalog-landing-hero__actions">
-              <a className="catalog-landing-button catalog-landing-button--primary" href="#planes">Empezar gratis</a>
-              <a className="catalog-landing-button catalog-landing-button--secondary" href="#como-funciona">Cómo funciona</a>
+              {[
+                ["Empezar gratis", "catalog-landing-button--primary"],
+                ["Cómo funciona", "catalog-landing-button--secondary"],
+              ].map(([label, style]) => store
+                ? <a key={label} className={`catalog-landing-button ${style}`} href={store.url}>{label}</a>
+                : <Link key={label} className={`catalog-landing-button ${style}`} to={`${LOGIN_POS_PATH}?mode=signup`}>{label}</Link>
+              )}
             </div>
-            <StoreDownloads />
+            <StoreDownloads store={store} />
           </div>
           <RestaurantPreview />
         </div>
