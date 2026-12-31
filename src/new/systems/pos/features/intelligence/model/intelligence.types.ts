@@ -32,6 +32,7 @@ export type BusinessInsight = {
     type: 'PRODUCT' | 'VARIANT';
     id: number;
     parentId?: number;
+    branchId?: number;
   };
   createdAt?: string;
   updatedAt?: string;
